@@ -2,6 +2,7 @@ extends Control
 ## السلم والتعبان — 100 خانة، سلالم وتعبان، لعب محلي أو ضد الكمبيوتر.
 
 signal request_menu
+signal restart_requested(opts: Dictionary)
 
 const CELL := 90.0
 const BOARD := 900.0
@@ -508,10 +509,7 @@ func _win(player: int) -> void:
 	row.add_theme_constant_override("separation", 20)
 	box.add_child(row)
 	var again := UIKit.button("العب تاني", 38, Vector2(300, 104))
-	again.pressed.connect(func():
-		var o := options
-		request_menu.emit()
-	)
+	again.pressed.connect(func(): restart_requested.emit(options))
 	row.add_child(again)
 	var menu := UIKit.button("القائمة", 38, Vector2(300, 104))
 	menu.pressed.connect(func(): request_menu.emit())

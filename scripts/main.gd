@@ -63,6 +63,7 @@ func _on_start_game(game_id: String, options: Dictionary) -> void:
 		var g := SnakesGame.new()
 		g.options = options
 		g.request_menu.connect(open_menu)
+		g.restart_requested.connect(func(o: Dictionary): _on_start_game("snakes", o))
 		_set_screen(g)
 
 

@@ -6,10 +6,12 @@ const SnakesGame := preload("res://scripts/games/snakes/snakes_game.gd")
 const LudoGame := preload("res://scripts/games/ludo/ludo_game.gd")
 const Ludo3D := preload("res://scripts/games/ludo/ludo3d.gd")
 const Chess3D := preload("res://scripts/games/chess/chess3d.gd")
+const Menu3D := preload("res://scripts/ui/menu3d.gd")
 
 var screen_holder: Control
 var current_screen: Control
 var _fade: ColorRect
+const USE_3D_MENU := true
 
 
 func _ready() -> void:
@@ -82,7 +84,7 @@ func _set_screen(node: Control) -> void:
 
 
 func open_menu() -> void:
-	var m := MenuScreen.new()
+	var m = Menu3D.new() if USE_3D_MENU else MenuScreen.new()
 	m.start_game.connect(_on_start_game)
 	_set_screen(m)
 
@@ -167,6 +169,12 @@ func _handle_test_args() -> void:
 				await _tap_logical(current_screen.debug_card_point(0))
 				await get_tree().create_timer(1.0).timeout
 				print("SCREEN now=", current_screen.name)
+				get_tree().quit()
+				return
+			elif what == "menu3d":
+				await get_tree().create_timer(1.6).timeout
+				get_viewport().get_texture().get_image().save_png("/tmp/menu3d.png")
+				print("MENU3D shot ok")
 				get_tree().quit()
 				return
 			elif what == "chess3d":

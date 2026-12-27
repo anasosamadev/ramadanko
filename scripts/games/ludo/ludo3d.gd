@@ -84,7 +84,6 @@ func _ready() -> void:
 	_contact_shadow(Vector3(0, 0.016, 0), 18.0, 0.45)
 	_build_tokens()
 	_build_dice()
-	_build_lanterns()
 	_build_vignette()
 	_build_hud()
 	_build_audio()
@@ -896,11 +895,15 @@ func _apply_move(p: int, t: int, d: int) -> void:
 	_refresh_tokens()
 
 
-func _capture_at(p: int) -> bool:
+func _capture_at(p: int, mover: int = -1) -> bool:
 	var r := -1
 	var abs_idx := -1
 	var captured := false
+	if mover >= 0 and positions[p][mover] >= 0 and positions[p][mover] <= LAST_RING:
+		abs_idx = (int(START[p]) + positions[p][mover]) % ring.size()
 	for t in pieces:
+		if abs_idx >= 0:
+			break
 		if positions[p][t] == HOME_R or positions[p][t] < 0:
 			continue
 		r = positions[p][t]
@@ -982,7 +985,7 @@ func _play_move(p: int, t: int) -> void:
 	var was_base: bool = positions[p][t] < 0
 	await _apply_move(p, t, d)
 	if not was_base:
-		_capture_at(p)
+		_capture_at(p, t)
 	_refresh_tokens()
 
 	if positions[p][t] == HOME_R:

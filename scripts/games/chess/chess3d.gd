@@ -39,17 +39,16 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	size = get_viewport_rect().size
 	_build_viewport()
-	cam.fov = 32.0
-	cam.position = Vector3(0, 14.8, 11.6)
+	cam.fov = 33.0
+	cam.position = Vector3(0, 13.2, 10.4)
 	cam.look_at_from_position(cam.position, Vector3(0, 0.6, 0.6), Vector3.UP)
-	cam.h_offset = 1.55
+	cam.h_offset = 1.25
 	cam.v_offset = -0.55
 	_build_environment()
 	_build_table()
 	_build_board()
 	_contact_shadow(Vector3(0, 0.012, 0), 15.0, 0.55)
 	_build_pieces()
-	_build_lanterns()
 	_build_vignette()
 	_build_hud()
 	_build_audio()
@@ -91,10 +90,10 @@ func _build_board() -> void:
 
 	var light := _pbr("wood_table", "Wood066_1K-JPG", Vector3(0.9, 0.9, 1))
 	light.albedo_color = Color(0.93, 0.87, 0.75)
-	light.roughness = 0.58
+	light.roughness = 0.74
 	var dark := _pbr("wood_dark", "Wood051_1K-JPG", Vector3(0.9, 0.9, 1))
 	dark.albedo_color = Color(0.30, 0.17, 0.12)
-	dark.roughness = 0.52
+	dark.roughness = 0.68
 
 	var sq := BoxMesh.new()
 	sq.size = Vector3(CELL, 0.06, CELL)
@@ -200,6 +199,7 @@ func _build_pieces() -> void:
 			var key := ch.to_lower()
 			var node := Node3D.new()
 			node.position = _cell_center(f, r)
+			node.scale = Vector3(1.32, 1.32, 1.32)
 			var mi := MeshInstance3D.new()
 			mi.mesh = meshes[key]
 			mi.material_override = white_mat if is_white else black_mat
@@ -356,7 +356,7 @@ func _build_environment() -> void:
 	var key := OmniLight3D.new()
 	key.position = Vector3(-3.5, 13.0, -3.5)
 	key.light_color = Color(1.0, 0.73, 0.45)
-	key.light_energy = 4.0
+	key.light_energy = 3.0
 	key.omni_range = 34.0
 	key.omni_attenuation = 1.0
 	key.light_size = 2.4

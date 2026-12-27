@@ -106,14 +106,14 @@ func _build_title() -> void:
 	logo.texture = load("res://assets/brand/logo_transparent.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.position = Vector2(660, 6)
-	logo.size = Vector2(600, 410)
+	logo.position = Vector2(806, -6)
+	logo.size = Vector2(308, 210)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(logo)
 
 	var sub := UIKit.label("ألعاب رمضان أونلاين مع صحابك", 40, Color(0.94, 0.88, 0.74))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 300)
+	sub.position = Vector2(0, 206)
 	sub.size = Vector2(1920, 56)
 	holder.add_child(sub)
 

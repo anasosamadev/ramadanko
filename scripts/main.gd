@@ -2,7 +2,6 @@ extends Control
 ## Ramadanko app shell: table background, screen switching, shared decor.
 
 const MenuScreen := preload("res://scripts/ui/menu.gd")
-const SnakesGame := preload("res://scripts/games/snakes/snakes_game.gd")
 const LudoGame := preload("res://scripts/games/ludo/ludo_game.gd")
 const Ludo3D := preload("res://scripts/games/ludo/ludo3d.gd")
 const Chess3D := preload("res://scripts/games/chess/chess3d.gd")
@@ -90,13 +89,7 @@ func open_menu() -> void:
 
 
 func _on_start_game(game_id: String, options: Dictionary) -> void:
-	if game_id == "snakes":
-		var g := SnakesGame.new()
-		g.options = options
-		g.request_menu.connect(open_menu)
-		g.restart_requested.connect(func(o: Dictionary): _on_start_game("snakes", o))
-		_set_screen(g)
-	elif game_id == "chess":
+	if game_id == "chess":
 		var c := Chess3D.new()
 		c.options = options
 		c.request_menu.connect(open_menu)
@@ -139,16 +132,6 @@ func _handle_test_args() -> void:
 			_set_screen(lg2)
 			await get_tree().create_timer(lsecs).timeout
 			print("LUDO final=", lg2.positions, " done=", lg2.finished_count, " finished=", lg2.finished)
-			get_tree().quit()
-			return
-		if a.begins_with("--play="):
-			var secs := float(a.split("=")[1])
-			var g := SnakesGame.new()
-			g.options = {"players": 2, "mode": "ai", "all_ai": true, "verbose": true}
-			g.request_menu.connect(open_menu)
-			_set_screen(g)
-			await get_tree().create_timer(secs).timeout
-			print("PLAYTEST final positions=", g.positions, " finished=", g.finished)
 			get_tree().quit()
 			return
 		if a.begins_with("--open="):
@@ -304,20 +287,6 @@ func _handle_test_args() -> void:
 				_set_screen(lw)
 				await get_tree().create_timer(0.6).timeout
 				lw.demo_win()
-			elif what == "snakes":
-				var g := SnakesGame.new()
-				g.options = {"players": 4, "mode": "ai"}
-				g.request_menu.connect(open_menu)
-				_set_screen(g)
-				await get_tree().create_timer(0.6).timeout
-				g.demo_pose()
-			elif what == "snakes_win":
-				var g2 := SnakesGame.new()
-				g2.options = {"players": 3, "mode": "local"}
-				g2.request_menu.connect(open_menu)
-				_set_screen(g2)
-				await get_tree().create_timer(0.6).timeout
-				g2.demo_win()
 			await get_tree().create_timer(1.2).timeout
 			var img := get_viewport().get_texture().get_image()
 			img.save_png("/tmp/shot.png")

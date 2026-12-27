@@ -184,6 +184,19 @@ func _make_chess(parent: Node3D) -> void:
 		parent.add_child(mi)
 
 
+func _flat_tri(half_w: float, length: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(-half_w, 0, 0)
+	var b := Vector3(half_w, 0, 0)
+	var c := Vector3(0, 0, -length)
+	for v in [a, b, c]:
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
+	st.index()
+	return st.commit()
+
+
 func _make_backgammon(parent: Node3D) -> void:
 	_plinth(parent, 3.6, 2.8)
 	var body := MeshInstance3D.new()
@@ -228,14 +241,13 @@ func _make_backgammon(parent: Node3D) -> void:
 	pt_d.roughness = 0.45
 	for i in 6:
 		for side in 2:
+			var tri := _flat_tri(0.20, 0.85)
 			var pr := MeshInstance3D.new()
-			var pm := PrismMesh.new()
-			pm.size = Vector3(0.22, 0.90, 0.05)
-			pr.mesh = pm
+			pr.mesh = tri
 			pr.material_override = pt_l if i % 2 == 0 else pt_d
 			var x := -1.35 + 0.25 + i * 0.45
-			pr.position = Vector3(x, 0.42, -0.72 if side == 0 else 0.72)
-			pr.rotation = Vector3(PI * 0.5 if side == 0 else -PI * 0.5, 0, 0)
+			pr.position = Vector3(x, 0.395, -0.50 if side == 0 else 0.50)
+			pr.rotation = Vector3(0, 0 if side == 0 else PI, 0)
 			parent.add_child(pr)
 
 	var chk := CylinderMesh.new()
@@ -253,14 +265,14 @@ func _make_backgammon(parent: Node3D) -> void:
 	cb.roughness = 0.26
 	cb.clearcoat_enabled = true
 	cb.clearcoat = 0.6
-	var stacks := [[-1.2, -0.72, 4, true], [-0.75, -0.72, 3, true], [0.9, 0.72, 3, false], [1.25, -0.72, 2, false]]
+	var stacks := [[-1.10, -0.52, 4, true], [-0.66, -0.52, 3, true], [0.90, 0.52, 3, false], [1.30, -0.52, 2, false]]
 	for st in stacks:
 		var n: int = int(st[2])
 		for k in n:
 			var c := MeshInstance3D.new()
 			c.mesh = chk
 			c.material_override = cw if bool(st[3]) else cb
-			c.position = Vector3(float(st[0]), 0.40 + k * 0.062, float(st[1]))
+			c.position = Vector3(float(st[0]), 0.415 + k * 0.062, float(st[1]))
 			parent.add_child(c)
 
 	var die := BoxMesh.new()

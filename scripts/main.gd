@@ -130,6 +130,26 @@ func _handle_test_args() -> void:
 			if what == "setup":
 				if current_screen and current_screen.has_method("open_setup_for"):
 					current_screen.open_setup_for("ludo")
+			elif what == "tapflow":
+				await get_tree().create_timer(0.6).timeout
+				var win: Vector2 = get_window().size
+				var logical := Vector2(1920, 1080)
+				var sc: float = min(win.x / logical.x, win.y / logical.y)
+				var off := Vector2((win.x - logical.x * sc) * 0.5, (win.y - logical.y * sc) * 0.5)
+				var pt: Vector2 = current_screen.debug_card_point() if current_screen and current_screen.has_method("debug_card_point") else Vector2(960, 540)
+				var wp := off + pt * sc
+				print("TAP at window ", wp, " (card ", pt, ")")
+				var down := InputEventScreenTouch.new()
+				down.position = wp
+				down.pressed = true
+				Input.parse_input_event(down)
+				await get_tree().create_timer(0.08).timeout
+				var up := InputEventScreenTouch.new()
+				up.position = wp
+				up.pressed = false
+				Input.parse_input_event(up)
+				await get_tree().create_timer(1.6).timeout
+				print("AFTER TAP screen=", current_screen.name if current_screen else "none")
 			elif what == "ludo3d_start":
 				var l3s := Ludo3D.new()
 				l3s.options = {"players": 4, "mode": "ai"}

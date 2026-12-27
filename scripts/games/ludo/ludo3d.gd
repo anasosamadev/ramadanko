@@ -540,7 +540,7 @@ func _build_dice() -> void:
 
 func _build_lanterns() -> void:
 	var tex := load("res://assets/lantern.png") if ResourceLoader.exists("res://assets/lantern.png") else null
-	var spots := [Vector3(-11.8, 4.6, 2.2), Vector3(-13.2, 7.4, -3.0)]
+	var spots := [Vector3(-9.9, 3.0, 6.2), Vector3(-11.6, 6.4, 1.6)]
 	for i in spots.size():
 		var sp: Vector3 = spots[i]
 		if tex != null:

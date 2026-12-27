@@ -53,14 +53,14 @@ func _build_spots() -> void:
 	white_mat.albedo_color = Color(0.97, 0.93, 0.84)
 	white_mat.roughness = 0.26
 	black_mat = StandardMaterial3D.new()
-	black_mat.albedo_color = Color(0.13, 0.11, 0.10)
-	black_mat.roughness = 0.22
+	black_mat.albedo_color = Color(0.26, 0.21, 0.19)
+	black_mat.roughness = 0.3
 
 	var xs := [-6.0, -2.0, 2.0, 6.0]
 	var zs := [1.0, 0.1, 0.9, 0.0]
 	for i in GAMES.size():
 		var holder := Node3D.new()
-		holder.position = Vector3(xs[i], 0.0, zs[i])
+		holder.position = Vector3(xs[i], 0.32, zs[i])
 		holder.rotation = Vector3(deg_to_rad(-11.0), deg_to_rad(-3.0 + i * 2.0), deg_to_rad(1.0))
 		holder.scale = Vector3(1.15, 1.15, 1.15)
 		board_root.add_child(holder)
@@ -74,8 +74,7 @@ func _build_spots() -> void:
 				_make_backgammon(holder)
 			"domino":
 				_make_domino(holder)
-		if not bool(GAMES[i]["ready"]):
-			_dim(holder)
+		_contact_shadow(Vector3(xs[i], 0.006, zs[i]), 4.6, 0.42)
 
 
 func _plinth(parent: Node3D, w: float, d: float) -> void:
@@ -85,8 +84,8 @@ func _plinth(parent: Node3D, w: float, d: float) -> void:
 	p.mesh = b
 	p.position = Vector3(0, 0.11, 0)
 	var m := _pbr("wood_dark", "Wood051_1K-JPG", Vector3(1.2, 1.2, 1))
-	m.albedo_color = Color(0.42, 0.28, 0.18)
-	m.roughness = 0.36
+	m.albedo_color = Color(1.0, 0.92, 0.84)
+	m.roughness = 0.5
 	p.material_override = m
 	parent.add_child(p)
 
@@ -124,102 +123,208 @@ func _make_ludo(parent: Node3D) -> void:
 
 
 func _make_chess(parent: Node3D) -> void:
-	_plinth(parent, 3.2, 3.2)
-	var light := _pbr("wood_table", "Wood066_1K-JPG", Vector3(0.5, 0.5, 1))
-	light.albedo_color = Color(0.99, 0.95, 0.86)
-	light.roughness = 0.58
-	var dark := _pbr("wood_dark", "Wood051_1K-JPG", Vector3(0.5, 0.5, 1))
-	dark.albedo_color = Color(0.46, 0.29, 0.20)
-	dark.roughness = 0.52
+	_plinth(parent, 3.4, 3.4)
+	var frame := MeshInstance3D.new()
+	var fb := BoxMesh.new()
+	fb.size = Vector3(3.05, 0.14, 3.05)
+	frame.mesh = fb
+	frame.position = Vector3(0, 0.26, 0)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.24, 0.14, 0.09)
+	fm.roughness = 0.34
+	fm.metallic = 0.15
+	frame.material_override = fm
+	parent.add_child(frame)
+
+	var marble_light := StandardMaterial3D.new()
+	marble_light.albedo_color = Color(0.93, 0.91, 0.86)
+	marble_light.roughness = 0.24
+	marble_light.clearcoat_enabled = true
+	marble_light.clearcoat = 0.18
+	marble_light.clearcoat_roughness = 0.3
+
+	var marble_dark := StandardMaterial3D.new()
+	marble_dark.albedo_color = Color(0.34, 0.29, 0.27)
+	marble_dark.roughness = 0.28
+	marble_dark.clearcoat_enabled = true
+	marble_dark.clearcoat = 0.2
+	marble_dark.clearcoat_roughness = 0.25
+
 	var sq := BoxMesh.new()
-	sq.size = Vector3(0.36, 0.03, 0.36)
+	sq.size = Vector3(0.36, 0.05, 0.36)
 	for r in 8:
 		for f in 8:
 			var m := MeshInstance3D.new()
 			m.mesh = sq
-			m.material_override = light if (f + r) % 2 == 0 else dark
-			m.position = Vector3((f - 3.5) * 0.36, 0.235, (r - 3.5) * 0.36)
+			m.material_override = marble_light if (f + r) % 2 == 0 else marble_dark
+			m.position = Vector3((f - 3.5) * 0.36, 0.34, (r - 3.5) * 0.36)
 			parent.add_child(m)
+
 	var prof := [
-		Vector2(0.000, 0.000), Vector2(0.105, 0.000), Vector2(0.112, 0.010),
-		Vector2(0.100, 0.024), Vector2(0.070, 0.040), Vector2(0.052, 0.072),
-		Vector2(0.048, 0.120), Vector2(0.062, 0.150), Vector2(0.078, 0.172),
-		Vector2(0.048, 0.196), Vector2(0.000, 0.208),
+		Vector2(0.000, 0.000), Vector2(0.105, 0.000), Vector2(0.112, 0.012),
+		Vector2(0.098, 0.028), Vector2(0.068, 0.046), Vector2(0.050, 0.080),
+		Vector2(0.046, 0.130), Vector2(0.060, 0.162), Vector2(0.078, 0.186),
+		Vector2(0.046, 0.212), Vector2(0.000, 0.226),
 	]
-	var mesh := _lathe(prof, 22)
-	var spots2 := [[0, 6, true], [4, 7, true], [3, 0, false], [5, 1, false]]
-	for s in spots2:
+	var mesh := _lathe(prof, 24)
+	var layout := [
+		[0, 7, true], [4, 7, true], [2, 6, true],
+		[3, 0, false], [5, 0, false], [1, 1, false],
+	]
+	for sp in layout:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		mi.material_override = white_mat if bool(s[2]) else black_mat
-		mi.position = Vector3((int(s[0]) - 3.5) * 0.36, 0.25, (int(s[1]) - 3.5) * 0.36)
+		mi.material_override = white_mat if bool(sp[2]) else black_mat
+		mi.position = Vector3((int(sp[0]) - 3.5) * 0.36, 0.365, (int(sp[1]) - 3.5) * 0.36)
+		mi.scale = Vector3(1.32, 1.32, 1.32)
 		parent.add_child(mi)
 
 
 func _make_backgammon(parent: Node3D) -> void:
-	_plinth(parent, 3.4, 2.6)
-	var b := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(3.2, 2.4)
-	b.mesh = pm
-	b.position = Vector3(0, 0.225, 0)
-	var m := StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets3d/backgammon.png"):
-		m.albedo_texture = load("res://assets3d/backgammon.png")
-	m.roughness = 0.45
-	b.material_override = m
-	parent.add_child(b)
-	var chk := CylinderMesh.new()
-	chk.top_radius = 0.13
-	chk.bottom_radius = 0.13
-	chk.height = 0.07
-	chk.radial_segments = 24
+	_plinth(parent, 3.6, 2.8)
+	var body := MeshInstance3D.new()
+	var bb := BoxMesh.new()
+	bb.size = Vector3(3.3, 0.26, 2.5)
+	body.mesh = bb
+	body.position = Vector3(0, 0.23, 0)
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.20, 0.11, 0.07)
+	bm.roughness = 0.36
+	bm.metallic = 0.1
+	body.material_override = bm
+	parent.add_child(body)
+
+	var felt := MeshInstance3D.new()
+	var fb := BoxMesh.new()
+	fb.size = Vector3(3.0, 0.04, 2.2)
+	felt.mesh = fb
+	felt.position = Vector3(0, 0.37, 0)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.10, 0.30, 0.20)
+	fm.roughness = 0.85
+	felt.material_override = fm
+	parent.add_child(felt)
+
+	var bar := MeshInstance3D.new()
+	var bb2 := BoxMesh.new()
+	bb2.size = Vector3(0.12, 0.10, 2.2)
+	bar.mesh = bb2
+	bar.position = Vector3(0, 0.40, 0)
+	var barm := StandardMaterial3D.new()
+	barm.albedo_color = Color(0.30, 0.18, 0.10)
+	barm.roughness = 0.35
+	bar.material_override = barm
+	parent.add_child(bar)
+
+	var pt_l := StandardMaterial3D.new()
+	pt_l.albedo_color = Color(0.88, 0.83, 0.72)
+	pt_l.roughness = 0.45
+	var pt_d := StandardMaterial3D.new()
+	pt_d.albedo_color = Color(0.55, 0.13, 0.11)
+	pt_d.roughness = 0.45
 	for i in 6:
-		var mi := MeshInstance3D.new()
-		mi.mesh = chk
-		var mm := StandardMaterial3D.new()
-		mm.albedo_color = Color(0.95, 0.93, 0.88) if i < 3 else Color(0.20, 0.12, 0.09)
-		mm.roughness = 0.3
-		mi.material_override = mm
-		mi.position = Vector3(-1.15 + (i % 3) * 0.3, 0.26, -0.95 if i < 3 else 0.95)
-		parent.add_child(mi)
+		for side in 2:
+			var pr := MeshInstance3D.new()
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.22, 0.90, 0.05)
+			pr.mesh = pm
+			pr.material_override = pt_l if i % 2 == 0 else pt_d
+			var x := -1.35 + 0.25 + i * 0.45
+			pr.position = Vector3(x, 0.42, -0.72 if side == 0 else 0.72)
+			pr.rotation = Vector3(PI * 0.5 if side == 0 else -PI * 0.5, 0, 0)
+			parent.add_child(pr)
+
+	var chk := CylinderMesh.new()
+	chk.top_radius = 0.135
+	chk.bottom_radius = 0.135
+	chk.height = 0.06
+	chk.radial_segments = 26
+	var cw := StandardMaterial3D.new()
+	cw.albedo_color = Color(0.94, 0.91, 0.84)
+	cw.roughness = 0.28
+	cw.clearcoat_enabled = true
+	cw.clearcoat = 0.5
+	var cb := StandardMaterial3D.new()
+	cb.albedo_color = Color(0.14, 0.10, 0.09)
+	cb.roughness = 0.26
+	cb.clearcoat_enabled = true
+	cb.clearcoat = 0.6
+	var stacks := [[-1.2, -0.72, 4, true], [-0.75, -0.72, 3, true], [0.9, 0.72, 3, false], [1.25, -0.72, 2, false]]
+	for st in stacks:
+		var n: int = int(st[2])
+		for k in n:
+			var c := MeshInstance3D.new()
+			c.mesh = chk
+			c.material_override = cw if bool(st[3]) else cb
+			c.position = Vector3(float(st[0]), 0.40 + k * 0.062, float(st[1]))
+			parent.add_child(c)
+
+	var die := BoxMesh.new()
+	die.size = Vector3(0.20, 0.20, 0.20)
+	for d in 2:
+		var dm := MeshInstance3D.new()
+		dm.mesh = die
+		var dmat := StandardMaterial3D.new()
+		dmat.albedo_color = Color(0.95, 0.93, 0.88)
+		dmat.roughness = 0.3
+		dm.material_override = dmat
+		dm.position = Vector3(0.35 + d * 0.26, 0.46, 0.35)
+		dm.rotation = Vector3(0, deg_to_rad(20 + d * 25), 0)
+		parent.add_child(dm)
 
 
 func _make_domino(parent: Node3D) -> void:
 	_plinth(parent, 3.4, 2.6)
+	var ivory := StandardMaterial3D.new()
+	ivory.albedo_color = Color(0.95, 0.93, 0.87)
+	ivory.roughness = 0.26
+	ivory.clearcoat_enabled = true
+	ivory.clearcoat = 0.55
+	ivory.clearcoat_roughness = 0.2
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.10, 0.08, 0.07)
+	dark.roughness = 0.35
+
 	var tile := BoxMesh.new()
-	tile.size = Vector3(1.5, 0.16, 0.72)
-	var faces := [
-		[Vector2(-0.35, 0.0), 3],
-		[Vector2(0.0, 0.28), 5],
-		[Vector2(0.42, -0.30), 2],
+	tile.size = Vector3(1.34, 0.15, 0.66)
+	var mid := BoxMesh.new()
+	mid.size = Vector3(0.03, 0.16, 0.50)
+	var pip := CylinderMesh.new()
+	pip.top_radius = 0.032
+	pip.bottom_radius = 0.032
+	pip.height = 0.03
+	pip.radial_segments = 14
+
+	var layout := [
+		[Vector3(-0.52, 0.0, 0.0), 12.0, [[-0.30, -0.14], [-0.30, 0.14], [0.0, 0.0], [0.30, -0.14], [0.30, 0.14]]],
+		[Vector3(0.30, 0.0, 0.34), -22.0, [[-0.25, 0.0], [0.0, -0.12], [0.0, 0.12], [0.25, 0.0]]],
+		[Vector3(0.62, 0.0, -0.42), 34.0, [[-0.2, -0.1], [-0.2, 0.1], [0.2, 0.0]]],
 	]
-	for fd in faces:
+	for tl in layout:
+		var base: Vector3 = tl[0]
+		var ang: float = deg_to_rad(float(tl[1]))
 		var t := MeshInstance3D.new()
 		t.mesh = tile
-		var tm := StandardMaterial3D.new()
-		tm.albedo_color = Color(0.96, 0.94, 0.89)
-		tm.roughness = 0.30
-		t.material_override = tm
-		var off: Vector2 = fd[0]
-		t.position = Vector3(off.x, 0.24, off.y)
-		t.rotation = Vector3(0, deg_to_rad(18.0 * (off.x + off.y)), 0)
+		t.material_override = ivory
+		t.position = Vector3(base.x, 0.30, base.z)
+		t.rotation = Vector3(0, ang, 0)
 		parent.add_child(t)
-		var n: int = int(fd[1])
-		var pip := CylinderMesh.new()
-		pip.top_radius = 0.035
-		pip.bottom_radius = 0.035
-		pip.height = 0.02
-		pip.radial_segments = 12
-		var lay := [[-0.45, -0.16], [-0.45, 0.16], [-0.15, 0], [0.15, -0.16], [0.15, 0.16], [0.45, 0]]
-		for k in mini(n, lay.size()):
-			var p := MeshInstance3D.new()
-			p.mesh = pip
-			var pm2 := StandardMaterial3D.new()
-			pm2.albedo_color = Color(0.08, 0.06, 0.05)
-			p.material_override = pm2
-			p.position = t.position + Vector3(float(lay[k][0]), 0.09, float(lay[k][1]))
-			parent.add_child(p)
+
+		var md := MeshInstance3D.new()
+		md.mesh = mid
+		md.material_override = dark
+		md.position = Vector3(base.x, 0.305, base.z)
+		md.rotation = Vector3(0, ang, 0)
+		parent.add_child(md)
+
+		for pv in tl[2]:
+			var pm := MeshInstance3D.new()
+			pm.mesh = pip
+			pm.material_override = dark
+			var off := Vector2(float(pv[0]), float(pv[1]))
+			var rot := Vector2(off.x * cos(ang) - off.y * sin(ang), off.x * sin(ang) + off.y * cos(ang))
+			pm.position = Vector3(base.x + rot.x, 0.375, base.z + rot.y)
+			parent.add_child(pm)
 
 
 func _dim(parent: Node3D) -> void:
@@ -237,7 +342,7 @@ func _build_hud() -> void:
 	var title := UIKit.label("رمضانكو", 104, UIKit.GOLD, true)
 	title.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	title.offset_top = 8
-	title.offset_bottom = 130
+	title.offset_bottom = 142
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
@@ -247,8 +352,8 @@ func _build_hud() -> void:
 
 	var sub := UIKit.label("ألعاب رمضان أونلاين مع صحابك", 26, Color(0.95, 0.90, 0.80))
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	sub.offset_top = 120
-	sub.offset_bottom = 156
+	sub.offset_top = 154
+	sub.offset_bottom = 194
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
@@ -377,7 +482,7 @@ func _build_environment() -> void:
 	env.background_color = Color(0.035, 0.022, 0.014)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(1.0, 0.78, 0.55)
-	env.ambient_light_energy = 0.38
+	env.ambient_light_energy = 0.68
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
@@ -393,9 +498,10 @@ func _build_environment() -> void:
 	env.adjustment_brightness = 1.0
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(28), 0)
+	sun.rotation = Vector3(deg_to_rad(-58), deg_to_rad(26), 0)
 	sun.light_color = Color(1.0, 0.86, 0.68)
-	sun.light_energy = 0.85
+	sun.light_energy = 1.15
+	sun.light_specular = 0.0
 	sun.shadow_enabled = false
 	world.add_child(sun)
 
@@ -403,26 +509,22 @@ func _build_environment() -> void:
 	we.environment = env
 	world.add_child(we)
 
-	# ٣ مصادر ناعمة موزّعة بدل مصدر واحد قوي
-	var key := OmniLight3D.new()
-	key.position = Vector3(-3.0, 16.0, -5.0)
-	key.light_color = Color(1.0, 0.78, 0.55)
-	key.light_energy = 2.6
-	key.omni_range = 60.0
-	key.light_size = 3.0
-	key.shadow_enabled = true
-	key.shadow_bias = 0.03
-	key.shadow_blur = 1.6
-	world.add_child(key)
+	# ضوء خلفي دافي للعمق (بدون hotspot على الترابيزة)
+	var rim := OmniLight3D.new()
+	rim.position = Vector3(-9.0, 7.0, -13.0)
+	rim.light_color = Color(1.0, 0.66, 0.42)
+	rim.light_energy = 1.1
+	rim.omni_range = 45.0
+	rim.light_specular = 0.0
+	world.add_child(rim)
 
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(6.0, 9.0, 6.0)
+	fill.position = Vector3(7.0, 9.0, 7.0)
 	fill.light_color = Color(0.55, 0.62, 1.0)
-	fill.light_energy = 0.7
+	fill.light_energy = 0.55
 	fill.omni_range = 40.0
+	fill.light_specular = 0.0
 	world.add_child(fill)
-
-	# تعبئة باردة خفيفة من الشمال
 
 	# ضباب خفيف في البعيد للعمق
 	env.fog_enabled = false
@@ -457,7 +559,7 @@ func _build_table() -> void:
 	table.position = Vector3(0, -0.6, 0)
 	var mat := _pbr("wood_table", "Wood066_1K-JPG", Vector3(3.2, 3.2, 1))
 	mat.roughness = 0.62
-	mat.roughness = 0.88
+	mat.roughness = 1.0
 	table.material_override = mat
 	world.add_child(table)
 

@@ -50,7 +50,7 @@ var vp: SubViewport
 var world: Node3D
 var cam: Camera3D
 var dice: Node3D
-var dice_home := Vector3(5.2, 0.57, 10.4)
+var dice_home := Vector3(5.4, 0.64, 10.6)
 var token_meshes: Array = []
 var lantern_lights: Array = []
 
@@ -402,14 +402,14 @@ func _lathe(profile: Array, segs: int) -> ArrayMesh:
 
 func _pawn_mesh() -> ArrayMesh:
 	var prof := [
-		Vector2(0.000, 0.000), Vector2(0.300, 0.000), Vector2(0.312, 0.030),
-		Vector2(0.300, 0.070), Vector2(0.270, 0.100), Vector2(0.235, 0.130),
-		Vector2(0.200, 0.180), Vector2(0.165, 0.240), Vector2(0.135, 0.310),
-		Vector2(0.118, 0.380), Vector2(0.112, 0.440), Vector2(0.135, 0.480),
-		Vector2(0.175, 0.520), Vector2(0.155, 0.550), Vector2(0.115, 0.580),
-		Vector2(0.105, 0.620), Vector2(0.145, 0.660), Vector2(0.172, 0.720),
-		Vector2(0.165, 0.780), Vector2(0.130, 0.830), Vector2(0.075, 0.865),
-		Vector2(0.000, 0.880),
+		Vector2(0.000, 0.000), Vector2(0.330, 0.000), Vector2(0.348, 0.024),
+		Vector2(0.330, 0.056), Vector2(0.262, 0.076), Vector2(0.205, 0.094),
+		Vector2(0.152, 0.132), Vector2(0.118, 0.192), Vector2(0.100, 0.262),
+		Vector2(0.094, 0.330), Vector2(0.100, 0.392), Vector2(0.128, 0.428),
+		Vector2(0.162, 0.448), Vector2(0.166, 0.472), Vector2(0.118, 0.502),
+		Vector2(0.104, 0.522), Vector2(0.150, 0.562), Vector2(0.192, 0.614),
+		Vector2(0.208, 0.668), Vector2(0.196, 0.722), Vector2(0.160, 0.768),
+		Vector2(0.098, 0.798), Vector2(0.000, 0.808),
 	]
 	return _lathe(prof, 40)
 
@@ -512,7 +512,7 @@ func _build_dice() -> void:
 	dice.position = dice_home
 	world.add_child(dice)
 
-	var size := 1.12
+	var size := 1.22
 	var body := MeshInstance3D.new()
 	body.mesh = _rounded_box_mesh(Vector3(size, size, size), 0.30, 18)
 	var mat := StandardMaterial3D.new()
@@ -530,38 +530,29 @@ func _build_dice() -> void:
 	pip_mat.roughness = 0.35
 
 	var pip_mesh := CylinderMesh.new()
-	pip_mesh.top_radius = 0.088
-	pip_mesh.bottom_radius = 0.088
-	pip_mesh.height = 0.03
-	pip_mesh.radial_segments = 16
+	pip_mesh.top_radius = 0.080
+	pip_mesh.bottom_radius = 0.080
+	pip_mesh.height = 0.026
+	pip_mesh.radial_segments = 18
 	pip_mesh.rings = 1
 
+	var half := size * 0.5 - 0.010
 	for f in [1, 2, 3, 4, 5, 6]:
 		var nrm: Vector3 = FACE_NORMAL[f]
-		var basis := Basis.IDENTITY
-		if nrm == Vector3(0, -1, 0):
-			basis = Basis(Vector3.RIGHT, PI)
-		elif nrm == Vector3(0, 0, 1):
-			basis = Basis(Vector3.RIGHT, -PI / 2.0)
-		elif nrm == Vector3(0, 0, -1):
-			basis = Basis(Vector3.RIGHT, PI / 2.0)
-		elif nrm == Vector3(1, 0, 0):
-			basis = Basis(Vector3.BACK, PI / 2.0)
-		elif nrm == Vector3(-1, 0, 0):
-			basis = Basis(Vector3.BACK, -PI / 2.0)
-		for pp in FACE_PIPS[f]:
-			var local: Vector2 = pp
-			var pos: Vector3
-			if absf(nrm.y) > 0.5:
-				pos = Vector3(local.x, nrm.y * (size * 0.5 - 0.004), local.y)
-			elif absf(nrm.z) > 0.5:
-				pos = Vector3(local.x, local.y, nrm.z * (size * 0.5 - 0.004))
-			else:
-				pos = Vector3(nrm.x * (size * 0.5 - 0.004), local.y, local.x)
+		var side: Vector3
+		if absf(nrm.y) > 0.5:
+			side = Vector3.RIGHT
+		elif absf(nrm.z) > 0.5:
+			side = Vector3.RIGHT
+		else:
+			side = Vector3(0, 0, -nrm.x)
+		var fwd: Vector3 = nrm.cross(side).normalized()
+		var rot := Basis(side, nrm, fwd)
+		for pv in FACE_PIPS[f]:
 			var pip := MeshInstance3D.new()
 			pip.mesh = pip_mesh
 			pip.material_override = pip_mat
-			pip.transform = Transform3D(basis, pos)
+			pip.transform = Transform3D(rot, nrm * half + side * (pv.x * 1.05) + fwd * (pv.y * 1.05))
 			dice.add_child(pip)
 
 	var glow := OmniLight3D.new()

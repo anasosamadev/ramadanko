@@ -5,7 +5,7 @@ extends Control
 signal start_game(game_id: String, options: Dictionary)
 
 const GAMES := [
-	{"id": "ludo", "name": "لودو", "icon": "icon_ludo.png", "ready": true, "counts": [2, 4],
+	{"id": "ludo", "name": "لودو", "icon": "icon_ludo.png", "ready": true, "counts": [2, 3, 4],
 		"tag": "٤ قطع • ضرب • بيت"},
 	{"id": "chess", "name": "شطرنج", "icon": "icon_chess.png", "ready": false, "counts": [2],
 		"tag": "قواعد كاملة"},
@@ -319,11 +319,25 @@ func _on_card(g: Dictionary) -> void:
 	if not g["ready"]:
 		_open_modal(g["name"], "«%s» لسه بتتبني — دلوقتي «%s» جاهزة والعبها." % [g["name"], GAMES[0]["name"]])
 		return
-	toast("بفتح «%s»…" % g["name"])
-	start_game.emit(g["id"], {"players": 4, "mode": "ai"})
+	_open_players(g)
+
+
+func _open_players(g: Dictionary) -> void:
+	var counts: Array = g.get("counts", [2, 4])
+	var btns: Array = []
+	for c in counts:
+		var n := int(c)
+		btns.append({"text": "%d لاعبين" % n, "cb": func():
+			_close_modal()
+			start_game.emit(g["id"], {"players": n, "pieces": 4, "mode": "local"})})
+	_dialog("كام لاعب؟", "اختار عدد اللاعبين على نفس الجهاز", btns)
 
 
 func _open_modal(title: String, msg: String) -> void:
+	_dialog(title, msg, [])
+
+
+func _dialog(title: String, msg: String, buttons: Array) -> void:
 	_close_modal()
 	var layer := Control.new()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -366,30 +380,46 @@ func _open_modal(title: String, msg: String) -> void:
 	m.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(m)
-	_modal_close = Button.new()
-	_modal_close.text = "تمام"
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 18)
+	brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if buttons.is_empty():
+		buttons = [{"text": "تمام", "cb": _close_modal}]
+	for bd in buttons:
+		var b := _gold_btn(str(bd["text"]))
+		var cb: Callable = bd["cb"]
+		b.pressed.connect(cb)
+		brow.add_child(b)
+	vb.add_child(brow)
+	_modal_close = brow.get_child(0) as Button
 	_modal_close.custom_minimum_size = Vector2(320, 88)
 	_modal_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_modal_close.add_theme_font_size_override("font_size", 36)
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = UIKit.GOLD
-	bsb.set_corner_radius_all(20)
-	bsb.content_margin_left = 40
-	bsb.content_margin_right = 40
-	bsb.content_margin_top = 12
-	bsb.content_margin_bottom = 12
-	_modal_close.add_theme_stylebox_override("normal", bsb)
-	var bsb2 := bsb.duplicate()
-	bsb2.bg_color = Color(0.95, 0.78, 0.42)
-	_modal_close.add_theme_stylebox_override("hover", bsb2)
-	_modal_close.add_theme_stylebox_override("pressed", bsb2)
-	_modal_close.add_theme_color_override("font_color", Color(0.09, 0.07, 0.16))
-	_modal_close.add_theme_color_override("font_hover_color", Color(0.09, 0.07, 0.16))
-	_modal_close.add_theme_color_override("font_pressed_color", Color(0.09, 0.07, 0.16))
-	_modal_close.pressed.connect(_close_modal)
-	vb.add_child(_modal_close)
 	add_child(layer)
 	_modal = layer
+
+
+func _gold_btn(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(210, 88)
+	b.add_theme_font_size_override("font_size", 32)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIKit.GOLD
+	sb.set_corner_radius_all(20)
+	sb.content_margin_left = 26
+	sb.content_margin_right = 26
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	b.add_theme_stylebox_override("normal", sb)
+	var sb2 := sb.duplicate()
+	sb2.bg_color = Color(0.95, 0.78, 0.42)
+	b.add_theme_stylebox_override("hover", sb2)
+	b.add_theme_stylebox_override("pressed", sb2)
+	b.add_theme_color_override("font_color", Color(0.09, 0.07, 0.16))
+	b.add_theme_color_override("font_hover_color", Color(0.09, 0.07, 0.16))
+	b.add_theme_color_override("font_pressed_color", Color(0.09, 0.07, 0.16))
+	return b
 
 
 func _close_modal() -> void:

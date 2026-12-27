@@ -163,6 +163,23 @@ func _handle_test_args() -> void:
 				print("SCREEN now=", current_screen.name)
 				get_tree().quit()
 				return
+			elif what == "players":
+				await get_tree().create_timer(0.6).timeout
+				await _tap_logical(current_screen.debug_card_point(0))
+				await get_tree().create_timer(0.8).timeout
+				var m = current_screen._modal
+				print("PLAYERS modal=", m != null)
+				if m != null:
+					for c in m.get_children():
+						if c is CenterContainer:
+							for p2 in c.get_children():
+								for k in p2.get_children():
+									for z in k.get_children():
+										if z is HBoxContainer:
+											print("BUTTONS=", z.get_child_count())
+				get_viewport().get_texture().get_image().save_png("/tmp/players.png")
+				get_tree().quit()
+				return
 			elif what == "ludo6":
 				var l6 := Ludo3D.new()
 				l6.options = {"players": 4, "mode": "local", "pieces": 4}

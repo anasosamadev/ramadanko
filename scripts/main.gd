@@ -5,6 +5,7 @@ const MenuScreen := preload("res://scripts/ui/menu.gd")
 const SnakesGame := preload("res://scripts/games/snakes/snakes_game.gd")
 const LudoGame := preload("res://scripts/games/ludo/ludo_game.gd")
 const Ludo3D := preload("res://scripts/games/ludo/ludo3d.gd")
+const Chess3D := preload("res://scripts/games/chess/chess3d.gd")
 
 var screen_holder: Control
 var current_screen: Control
@@ -93,6 +94,11 @@ func _on_start_game(game_id: String, options: Dictionary) -> void:
 		g.request_menu.connect(open_menu)
 		g.restart_requested.connect(func(o: Dictionary): _on_start_game("snakes", o))
 		_set_screen(g)
+	elif game_id == "chess":
+		var c := Chess3D.new()
+		c.options = options
+		c.request_menu.connect(open_menu)
+		_set_screen(c)
 	elif game_id == "ludo":
 		var l := Ludo3D.new()
 		l.options = options
@@ -161,6 +167,16 @@ func _handle_test_args() -> void:
 				await _tap_logical(current_screen.debug_card_point(0))
 				await get_tree().create_timer(1.0).timeout
 				print("SCREEN now=", current_screen.name)
+				get_tree().quit()
+				return
+			elif what == "chess3d":
+				var c3 := Chess3D.new()
+				c3.options = {"mode": "local", "ai_level": 1}
+				c3.request_menu.connect(open_menu)
+				_set_screen(c3)
+				await get_tree().create_timer(1.4).timeout
+				get_viewport().get_texture().get_image().save_png("/tmp/chess.png")
+				print("CHESS shot ok")
 				get_tree().quit()
 				return
 			elif what == "dice":

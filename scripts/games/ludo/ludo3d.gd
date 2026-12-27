@@ -79,6 +79,8 @@ func _ready() -> void:
 	_build_environment()
 	_build_table()
 	_build_board()
+	_contact_shadow(Vector3(0, 0.012, 0), 25.0, 0.55)
+	_contact_shadow(Vector3(0, 0.016, 0), 18.0, 0.45)
 	_build_tokens()
 	_build_dice()
 	_build_lanterns()
@@ -185,7 +187,7 @@ func _build_viewport() -> void:
 	vp = SubViewport.new()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.msaa_3d = Viewport.MSAA_2X
-	vp.positional_shadow_atlas_size = 4096
+	vp.positional_shadow_atlas_size = 1024
 	vp.handle_input_locally = false
 	var vs: Vector2 = get_viewport_rect().size
 	if vs.x < 64.0 or vs.y < 64.0:
@@ -218,14 +220,12 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.42
+	env.glow_intensity = 0.36
 	env.glow_bloom = 0.10
 	env.glow_hdr_threshold = 0.92
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.ssao_enabled = true
-	env.ssao_radius = 1.1
-	env.ssao_intensity = 1.7
-	env.ssao_power = 1.6
+	env.ssao_enabled = false
+	env.ssr_enabled = false
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.06
 	env.adjustment_contrast = 1.04
@@ -295,6 +295,39 @@ func _build_table() -> void:
 	mat.roughness = 0.62
 	table.material_override = mat
 	world.add_child(table)
+
+
+func _shadow_tex() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.92))
+	g.set_color(1, Color(0, 0, 0, 0.0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	return t
+
+
+func _contact_shadow(center: Vector3, side: float, alpha: float) -> void:
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(side, side)
+	q.mesh = qm
+	q.position = center
+	q.rotation = Vector3(-PI * 0.5, 0, 0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = _shadow_tex()
+	m.albedo_color = Color(1, 1, 1, alpha)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = -1
+	q.material_override = m
+	world.add_child(q)
 
 
 func _build_board() -> void:

@@ -3,6 +3,8 @@ extends Control
 
 const MenuScreen := preload("res://scripts/ui/menu.gd")
 const SnakesGame := preload("res://scripts/games/snakes/snakes_game.gd")
+const LudoGame := preload("res://scripts/games/ludo/ludo_game.gd")
+const Ludo3D := preload("res://scripts/games/ludo/ludo3d.gd")
 
 var screen_holder: Control
 var current_screen: Control
@@ -39,10 +41,36 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 
+	if OS.get_cmdline_user_args().is_empty():
+		_show_splash()
 	open_menu()
 	var t := _fade.create_tween()
 	t.tween_property(_fade, "color:a", 0.0, 0.5)
 	_handle_test_args()
+
+
+func _show_splash() -> void:
+	var sp := Control.new()
+	sp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(sp)
+	var bg := ColorRect.new()
+	bg.color = Color(0.051, 0.227, 0.388)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sp.add_child(bg)
+	var holder := CenterContainer.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sp.add_child(holder)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/brand/logo_full.png")
+	logo.custom_minimum_size = Vector2(620, 620)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	holder.add_child(logo)
+	var tw := sp.create_tween()
+	tw.tween_interval(1.2)
+	tw.tween_property(sp, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(func(): sp.queue_free())
 
 
 func _set_screen(node: Control) -> void:
@@ -65,11 +93,27 @@ func _on_start_game(game_id: String, options: Dictionary) -> void:
 		g.request_menu.connect(open_menu)
 		g.restart_requested.connect(func(o: Dictionary): _on_start_game("snakes", o))
 		_set_screen(g)
+	elif game_id == "ludo":
+		var l := Ludo3D.new()
+		l.options = options
+		l.request_menu.connect(open_menu)
+		l.restart_requested.connect(func(o: Dictionary): _on_start_game("ludo", o))
+		_set_screen(l)
 
 
 func _handle_test_args() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
+		if a.begins_with("--play-ludo="):
+			var lsecs := float(a.split("=")[1])
+			var lg2 := LudoGame.new()
+			lg2.options = {"players": 4, "mode": "ai", "all_ai": true, "verbose": true}
+			lg2.request_menu.connect(open_menu)
+			_set_screen(lg2)
+			await get_tree().create_timer(lsecs).timeout
+			print("LUDO final=", lg2.positions, " done=", lg2.finished_count, " finished=", lg2.finished)
+			get_tree().quit()
+			return
 		if a.begins_with("--play="):
 			var secs := float(a.split("=")[1])
 			var g := SnakesGame.new()
@@ -83,7 +127,38 @@ func _handle_test_args() -> void:
 		if a.begins_with("--shot="):
 			var what := a.split("=")[1]
 			await get_tree().create_timer(0.8).timeout
-			if what == "snakes":
+			if what == "setup":
+				if current_screen and current_screen.has_method("open_setup_for"):
+					current_screen.open_setup_for("ludo")
+			elif what == "ludo3d_start":
+				var l3s := Ludo3D.new()
+				l3s.options = {"players": 4, "mode": "ai"}
+				l3s.request_menu.connect(open_menu)
+				_set_screen(l3s)
+				await get_tree().create_timer(1.2).timeout
+			elif what == "ludo3d":
+				var l3 := Ludo3D.new()
+				l3.options = {"players": 4, "mode": "ai"}
+				l3.request_menu.connect(open_menu)
+				_set_screen(l3)
+				await get_tree().create_timer(1.0).timeout
+				l3.demo_pose()
+				await get_tree().create_timer(1.2).timeout
+			elif what == "ludo":
+				var lg := LudoGame.new()
+				lg.options = {"players": 4, "mode": "ai"}
+				lg.request_menu.connect(open_menu)
+				_set_screen(lg)
+				await get_tree().create_timer(0.6).timeout
+				lg.demo_pose()
+			elif what == "ludo_win":
+				var lw := LudoGame.new()
+				lw.options = {"players": 4, "mode": "local"}
+				lw.request_menu.connect(open_menu)
+				_set_screen(lw)
+				await get_tree().create_timer(0.6).timeout
+				lw.demo_win()
+			elif what == "snakes":
 				var g := SnakesGame.new()
 				g.options = {"players": 4, "mode": "ai"}
 				g.request_menu.connect(open_menu)

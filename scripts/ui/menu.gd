@@ -4,12 +4,16 @@ extends Control
 signal start_game(game_id: String, options: Dictionary)
 
 const GAMES := [
-	{"id": "snakes", "name": "السلم والتعبان", "icon": "icon_snakes.png", "ready": true,
-		"tag": "100 خانة • سلالم وتعبان"},
-	{"id": "ludo", "name": "لودو", "icon": "icon_ludo.png", "ready": false, "tag": "٤ لاعبين"},
-	{"id": "domino", "name": "دومينو", "icon": "icon_domino.png", "ready": false, "tag": "٢٨ حجر"},
-	{"id": "backgammon", "name": "طاولة", "icon": "icon_backgammon.png", "ready": false, "tag": "باكجامون"},
-	{"id": "chess", "name": "شطرنج", "icon": "icon_chess.png", "ready": false, "tag": "قواعد كاملة"},
+	{"id": "ludo", "name": "لودو", "icon": "icon_ludo.png", "ready": true, "counts": [2, 4],
+		"tag": "٤ قطع • ضرب • بيت"},
+	{"id": "chess", "name": "شطرنج", "icon": "icon_chess.png", "ready": false, "counts": [2],
+		"tag": "قواعد كاملة"},
+	{"id": "backgammon", "name": "طاولة", "icon": "icon_backgammon.png", "ready": false, "counts": [2],
+		"tag": "باكجامون"},
+	{"id": "domino", "name": "دومينو", "icon": "icon_domino.png", "ready": false, "counts": [2, 4],
+		"tag": "٢٨ حجر"},
+	{"id": "new", "name": "لعبة جديدة", "icon": "", "ready": false, "slot": true, "counts": [2],
+		"tag": ""},
 ]
 
 var toast_label: Label
@@ -36,13 +40,13 @@ func _process(delta: float) -> void:
 
 func _build_decor() -> void:
 	# warm light pools from the lanterns
-	for x in [170.0, 450.0, 1470.0, 1755.0]:
+	for x in [150.0, 420.0, 1510.0, 1790.0]:
 		var g := UIKit.glow(620.0, Color(1.0, 0.66, 0.30, 0.20))
 		g.position = Vector2(x - 310, -230)
 		add_child(g)
 
-	var xs := [170.0, 450.0, 1470.0, 1755.0]
-	var lens := [120.0, 210.0, 90.0, 180.0]
+	var xs := [150.0, 420.0, 1510.0, 1790.0]
+	var lens := [70.0, 150.0, 60.0, 120.0]
 	for i in xs.size():
 		var pivot := Node2D.new()
 		pivot.position = Vector2(xs[i], 0)
@@ -55,14 +59,14 @@ func _build_decor() -> void:
 		var lantern := Sprite2D.new()
 		lantern.texture = UIKit.tex("lantern.png")
 		lantern.centered = true
-		lantern.position = Vector2(0, lens[i] + 105)
-		lantern.scale = Vector2(0.62, 0.62)
+		lantern.position = Vector2(0, lens[i] + 112)
+		lantern.scale = Vector2(0.40, 0.40)
 		pivot.add_child(lantern)
 		var halo := Sprite2D.new()
 		halo.texture = UIKit.tex("glow.png")
 		halo.centered = true
 		halo.position = lantern.position
-		halo.scale = Vector2(2.2, 2.2)
+		halo.scale = Vector2(1.7, 1.7)
 		halo.modulate = Color(1, 0.68, 0.28, 0.28)
 		var mat := CanvasItemMaterial.new()
 		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -73,8 +77,8 @@ func _build_decor() -> void:
 	# crescent + stars
 	var moon := Sprite2D.new()
 	moon.texture = UIKit.tex("moon.png")
-	moon.position = Vector2(1810, 150)
-	moon.scale = Vector2(0.62, 0.62)
+	moon.position = Vector2(1860, 70)
+	moon.scale = Vector2(0.42, 0.42)
 	add_child(moon)
 	for i in 9:
 		var s := Sprite2D.new()
@@ -95,19 +99,22 @@ func _build_title() -> void:
 	add_child(holder)
 
 	var glow := UIKit.glow(1100, Color(1.0, 0.7, 0.3, 0.30))
-	glow.position = Vector2(410, 20)
+	glow.position = Vector2(420, -40)
 	holder.add_child(glow)
 
-	var t := UIKit.title("رمضانكو", 150)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.position = Vector2(0, 66)
-	t.size = Vector2(1920, 180)
-	holder.add_child(t)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/brand/logo_transparent.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.position = Vector2(660, 6)
+	logo.size = Vector2(600, 410)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(logo)
 
-	var sub := UIKit.label("ألعاب رمضان أونلاين مع صحابك", 42, Color(0.92, 0.86, 0.72))
+	var sub := UIKit.label("ألعاب رمضان أونلاين مع صحابك", 40, Color(0.94, 0.88, 0.74))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 232)
-	sub.size = Vector2(1920, 60)
+	sub.position = Vector2(0, 300)
+	sub.size = Vector2(1920, 56)
 	holder.add_child(sub)
 
 
@@ -140,8 +147,13 @@ func _make_card(g: Dictionary) -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_child(box)
 
-	var ic := UIKit.icon(g["icon"], 176)
-	box.add_child(ic)
+	if bool(g.get("slot", false)):
+		var plus := UIKit.label("+", 120, Color(1, 0.86, 0.5, 0.55), true)
+		plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(plus)
+	else:
+		var ic := UIKit.icon(g["icon"], 176)
+		box.add_child(ic)
 
 	var nm := UIKit.label(g["name"], 46, UIKit.GOLD, true)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -151,7 +163,20 @@ func _make_card(g: Dictionary) -> Control:
 	tg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tg)
 
-	if not g["ready"]:
+	if bool(g.get("slot", false)):
+		var hint := UIKit.label("فاضي", 30, Color(0.88, 0.82, 0.68))
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var dash := Panel.new()
+		dash.add_theme_stylebox_override("panel", _dashed_style())
+		dash.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dash.offset_left = 6
+		dash.offset_right = -6
+		dash.offset_top = 6
+		dash.offset_bottom = -6
+		dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(dash)
+		card.move_child(dash, 0)
+	elif not g["ready"]:
 		var soon := UIKit.label("قريبًا", 30, Color(1, 0.86, 0.55))
 		soon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(soon)
@@ -173,7 +198,7 @@ func _make_card(g: Dictionary) -> Control:
 
 
 func _build_footer() -> void:
-	var f := UIKit.label("اختار لعبة وابدأ — تقدر تلعب مع صحابك على نفس الجهاز أو ضد الكمبيوتر", 30,
+	var f := UIKit.label("اختار لعبة وابدأ — على نفس الجهاز أو ضد الكمبيوتر", 30,
 		Color(0.82, 0.76, 0.63))
 	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	f.position = Vector2(0, 892)
@@ -196,11 +221,30 @@ func toast(text: String) -> void:
 	t.tween_property(toast_label, "modulate:a", 0.0, 0.4)
 
 
+func _dashed_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.set_corner_radius_all(20)
+	sb.set_border_width_all(3)
+	sb.border_color = Color(0.95, 0.78, 0.42, 0.55)
+	return sb
+
+
 func _on_card(g: Dictionary) -> void:
+	if bool(g.get("slot", false)):
+		toast("المكان ده محجوز للعبة الجديدة — قول لي اسمها وفكرتها وأنا أضيفها")
+		return
 	if not g["ready"]:
 		toast("«%s» جاية قريب — خلّصنا «%s» الأول" % [g["name"], GAMES[0]["name"]])
 		return
 	_open_setup(g)
+
+
+func open_setup_for(id: String) -> void:
+	for g in GAMES:
+		if g["id"] == id:
+			_open_setup(g)
+			return
 
 
 func _open_setup(g: Dictionary) -> void:
@@ -217,9 +261,11 @@ func _open_setup(g: Dictionary) -> void:
 	layer.add_child(scrim)
 
 	var panel := UIKit.make_panel()
-	panel.position = Vector2(560, 250)
-	panel.size = Vector2(800, 600)
-	panel.pivot_offset = Vector2(400, 300)
+	var vp := get_viewport_rect().size
+	var dlg := Vector2(820, min(640.0, vp.y - 40.0))
+	panel.size = dlg
+	panel.position = ((vp - dlg) * 0.5).floor()
+	panel.pivot_offset = dlg * 0.5
 	panel.scale = Vector2(0.9, 0.9)
 	layer.add_child(panel)
 	var t := panel.create_tween()
@@ -227,22 +273,22 @@ func _open_setup(g: Dictionary) -> void:
 
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 60
-	box.offset_right = -60
-	box.offset_top = 40
-	box.offset_bottom = -40
-	box.add_theme_constant_override("separation", 18)
+	box.offset_left = 50
+	box.offset_right = -50
+	box.offset_top = 26
+	box.offset_bottom = -26
+	box.add_theme_constant_override("separation", 8)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(box)
 
-	var h := UIKit.label(g["name"], 64, UIKit.GOLD, true)
+	var h := UIKit.label(g["name"], 54, UIKit.GOLD, true)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(h)
 
-	var players := {"n": 2}
+	var players := {"n": int(g.get("counts", [2])[0])}
 	var mode := {"m": "ai"}
 
-	var plabel := UIKit.label("عدد اللاعبين", 32, Color(0.9, 0.85, 0.72))
+	var plabel := UIKit.label("عدد اللاعبين", 28, Color(0.9, 0.85, 0.72))
 	plabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(plabel)
 
@@ -251,20 +297,21 @@ func _open_setup(g: Dictionary) -> void:
 	prow.add_theme_constant_override("separation", 16)
 	box.add_child(prow)
 	var pbtns: Array[Button] = []
-	for n in [2, 3, 4]:
-		var b := UIKit.button(_arabic_num(n), 40, Vector2(120, 90))
+	var counts: Array = g.get("counts", [2])
+	for n in counts:
+		var b := UIKit.button(_arabic_num(n), 34, Vector2(110, 76))
 		b.pressed.connect(func():
 			players["n"] = n
 			for i in pbtns.size():
-				pbtns[i].modulate = Color(1, 1, 1) if [2, 3, 4][i] == n else Color(0.6, 0.6, 0.65)
+				pbtns[i].modulate = Color(1, 1, 1) if counts[i] == n else Color(0.6, 0.6, 0.65)
 		)
 		prow.add_child(b)
 		pbtns.append(b)
-	pbtns[0].modulate = Color(1, 1, 1)
-	pbtns[1].modulate = Color(0.6, 0.6, 0.65)
-	pbtns[2].modulate = Color(0.6, 0.6, 0.65)
+	for i in pbtns.size():
+		pbtns[i].modulate = Color(1, 1, 1) if counts[i] == counts[0] else Color(0.6, 0.6, 0.65)
+	players["n"] = counts[0]
 
-	var mlab := UIKit.label("طريقة اللعب", 32, Color(0.9, 0.85, 0.72))
+	var mlab := UIKit.label("طريقة اللعب", 28, Color(0.9, 0.85, 0.72))
 	mlab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(mlab)
 
@@ -275,7 +322,7 @@ func _open_setup(g: Dictionary) -> void:
 	var mbtns: Array[Button] = []
 	var modes := [["ai", "ضد الكمبيوتر"], ["local", "اتنين على نفس الجهاز"], ["online", "أونلاين"]]
 	for pair in modes:
-		var b := UIKit.button(pair[1], 30, Vector2(280, 90))
+		var b := UIKit.button(pair[1], 25, Vector2(222, 70))
 		b.pressed.connect(func():
 			if pair[0] == "online":
 				toast("الأونلاين جاي في المرحلة الأخيرة — هيبقى على نفس سيرفر رويال")
@@ -290,8 +337,8 @@ func _open_setup(g: Dictionary) -> void:
 	mbtns[1].modulate = Color(0.6, 0.6, 0.65)
 	mbtns[2].modulate = Color(0.6, 0.6, 0.65)
 
-	box.add_child(UIKit.vspace(10))
-	var start := UIKit.button("ابدأ", 48, Vector2(420, 120))
+	box.add_child(UIKit.vspace(2))
+	var start := UIKit.button("ابدأ", 38, Vector2(340, 88))
 	start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	start.pressed.connect(func():
 		layer.queue_free()
@@ -300,13 +347,14 @@ func _open_setup(g: Dictionary) -> void:
 	)
 	box.add_child(start)
 
-	var close := UIKit.button("رجوع", 30, Vector2(200, 76))
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var close := UIKit.button("رجوع", 22, Vector2(120, 50))
+	close.position = Vector2(14, 12)
+	close.size = Vector2(120, 50)
 	close.pressed.connect(func():
 		layer.queue_free()
 		_setup_layer = null
 	)
-	box.add_child(close)
+	panel.add_child(close)
 
 
 func _arabic_num(n: int) -> String:

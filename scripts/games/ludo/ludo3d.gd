@@ -539,8 +539,17 @@ func _build_dice() -> void:
 
 
 func _build_lanterns() -> void:
-	var tex := load("res://assets/lantern.png") if ResourceLoader.exists("res://assets/lantern.png") else null
-	var spots := [Vector3(-9.9, 3.0, 6.2), Vector3(-11.6, 6.4, 1.6)]
+	var tex := load("res://assets/art/lantern.png") if ResourceLoader.exists("res://assets/art/lantern.png") else null
+	var spots: Array = []
+	var vs: Vector2 = Vector2(vp.size)
+	if vs.x < 64.0:
+		vs = Vector2(1600, 748)
+	for frac in [Vector2(0.075, 0.50), Vector2(0.175, 0.30)]:
+		var o: Vector3 = cam.project_ray_origin(frac * vs)
+		var d: Vector3 = cam.project_ray_normal(frac * vs)
+		var yy := 2.1 if frac.y > 0.2 else 4.4
+		var t: float = (yy - o.y) / d.y if absf(d.y) > 0.001 else 10.0
+		spots.append(o + d * t)
 	for i in spots.size():
 		var sp: Vector3 = spots[i]
 		if tex != null:
@@ -548,14 +557,14 @@ func _build_lanterns() -> void:
 			s3.texture = tex
 			s3.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			s3.shaded = false
-			s3.pixel_size = 0.0075
+			s3.pixel_size = 0.0105
 			s3.position = sp
-			s3.modulate = Color(0.85, 0.72, 0.55)
+			s3.modulate = Color(0.98, 0.80, 0.58)
 			world.add_child(s3)
 		var l := OmniLight3D.new()
 		l.position = sp + Vector3(0, -0.6, 0.4)
 		l.light_color = Color(1.0, 0.66, 0.32)
-		l.light_energy = 2.0 if i == 0 else 1.6
+		l.light_energy = 1.35 if i == 0 else 1.1
 		l.omni_range = 15.0
 		world.add_child(l)
 		lantern_lights.append(l)

@@ -62,6 +62,7 @@ var hint_label: Label
 var roll_button: Button
 var row_labels: Array = []
 var sfx: AudioStreamPlayer
+var forced_roll := 0
 
 
 func _ready() -> void:
@@ -917,7 +918,8 @@ func _on_roll_pressed() -> void:
 func _do_roll() -> void:
 	busy = true
 	roll_button.disabled = true
-	dice_value = randi_range(1, 6)
+	dice_value = forced_roll if forced_roll > 0 else randi_range(1, 6)
+	forced_roll = 0
 	await _animate_dice(dice_value)
 	_play("dice")
 	status_label.text = "%s رمى %d" % [pnames[current], dice_value]
@@ -932,6 +934,16 @@ func _do_roll() -> void:
 		return
 
 	if legal.size() == 1:
+		await _play_move(legal[0][0], legal[0][1])
+		return
+
+	# لو كل الحركات المتاحة هي خروج قطعة من البيت، مفيش اختيار أصلاً — نلعبها فورًا
+	var all_base := true
+	for m in legal:
+		if positions[m[0]][m[1]] >= 0:
+			all_base = false
+			break
+	if all_base:
 		await _play_move(legal[0][0], legal[0][1])
 		return
 
@@ -1068,6 +1080,47 @@ func _animate_dice(value: int) -> void:
 
 
 # ------------------------------------------------------------------ input
+func _input(event: InputEvent) -> void:
+	if not awaiting_pick or busy:
+		return
+	var pos := Vector2.ZERO
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		pos = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		pos = event.position
+	else:
+		return
+	if _pick_token(pos):
+		get_viewport().set_input_as_handled()
+
+
+func _to_vp(p: Vector2) -> Vector2:
+	if viewport_container == null or vp == null or viewport_container.size.x < 1.0:
+		return p
+	var local: Vector2 = viewport_container.get_global_transform_with_canvas().affine_inverse() * p
+	return local * (Vector2(vp.size) / viewport_container.size)
+
+
+func _pick_token(window_pos: Vector2) -> bool:
+	var pos := _to_vp(window_pos)
+	var best := -1
+	var best_d := 1e9
+	for i in legal.size():
+		var mi: MeshInstance3D = token_nodes[legal[i][0]][legal[i][1]]
+		var sp: Vector2 = cam.unproject_position(mi.position + Vector3(0, 0.55, 0))
+		var d := sp.distance_to(pos)
+		if d < best_d:
+			best_d = d
+			best = i
+	if best >= 0 and best_d < 110.0:
+		var m: Array = legal[best]
+		awaiting_pick = false
+		hint_label.text = ""
+		_play_move(m[0], m[1])
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not awaiting_pick:
 		return
@@ -1078,20 +1131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pos = event.position
 	else:
 		return
-	var best := -1
-	var best_d := 1e9
-	for i in legal.size():
-		var mi: MeshInstance3D = token_nodes[legal[i][0]][legal[i][1]]
-		var sp: Vector2 = cam.unproject_position(mi.position + Vector3(0, 0.55, 0))
-		var d := sp.distance_to(pos)
-		if d < best_d:
-			best_d = d
-			best = i
-	if best >= 0 and best_d < 90.0:
-		var m: Array = legal[best]
-		awaiting_pick = false
-		hint_label.text = ""
-		await _play_move(m[0], m[1])
+	_pick_token(pos)
 
 
 func demo_pose() -> void:

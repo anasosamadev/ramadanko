@@ -163,6 +163,25 @@ func _handle_test_args() -> void:
 				print("SCREEN now=", current_screen.name)
 				get_tree().quit()
 				return
+			elif what == "ludo6":
+				var l6 := Ludo3D.new()
+				l6.options = {"players": 4, "mode": "local", "pieces": 4}
+				l6.request_menu.connect(open_menu)
+				_set_screen(l6)
+				await get_tree().create_timer(1.2).timeout
+				print("BEFORE pos0=", l6.positions[0])
+				l6.forced_roll = 6
+				l6._on_roll_pressed()
+				await get_tree().create_timer(2.4).timeout
+				print("AFTER6 pos0=", l6.positions[0], " busy=", l6.busy, " awaiting=", l6.awaiting_pick)
+				get_viewport().get_texture().get_image().save_png("/tmp/l6_out.png")
+				l6.forced_roll = 4
+				l6._on_roll_pressed()
+				await get_tree().create_timer(2.6).timeout
+				print("AFTER4 pos0=", l6.positions[0], " busy=", l6.busy)
+				get_viewport().get_texture().get_image().save_png("/tmp/l6_move.png")
+				get_tree().quit()
+				return
 			elif what == "tapall":
 				await get_tree().create_timer(0.6).timeout
 				# دوسة على كارت «شطرنج» (مش جاهز) -> لازم يظهر مودال واضح

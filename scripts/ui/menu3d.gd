@@ -6,7 +6,7 @@ signal start_game(game_id: String, options: Dictionary)
 const GAMES := [
 	{"id": "ludo", "name": "لودو", "ready": true},
 	{"id": "chess", "name": "شطرنج", "ready": false},
-	{"id": "backgammon", "name": "طاولة", "ready": false},
+	{"id": "backgammon", "name": "طاولة", "ready": true},
 	{"id": "domino", "name": "دومينو", "ready": false},
 ]
 

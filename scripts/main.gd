@@ -5,6 +5,7 @@ const MenuScreen := preload("res://scripts/ui/menu.gd")
 const LudoGame := preload("res://scripts/games/ludo/ludo_game.gd")
 const Ludo3D := preload("res://scripts/games/ludo/ludo3d.gd")
 const Chess3D := preload("res://scripts/games/chess/chess3d.gd")
+const Backgammon3D := preload("res://scripts/games/backgammon/backgammon3d.gd")
 const Menu3D := preload("res://scripts/ui/menu3d.gd")
 
 var screen_holder: Control
@@ -94,6 +95,11 @@ func _on_start_game(game_id: String, options: Dictionary) -> void:
 		c.options = options
 		c.request_menu.connect(open_menu)
 		_set_screen(c)
+	elif game_id == "backgammon":
+		var b := Backgammon3D.new()
+		b.options = options
+		b.request_menu.connect(open_menu)
+		_set_screen(b)
 	elif game_id == "ludo":
 		var l := Ludo3D.new()
 		l.options = options

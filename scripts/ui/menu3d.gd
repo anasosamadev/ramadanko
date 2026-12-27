@@ -126,6 +126,60 @@ func _make_ludo(parent: Node3D) -> void:
 		parent.add_child(mi)
 
 
+func _flat_tri(half_w: float, length: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [Vector3(-half_w, 0, 0), Vector3(half_w, 0, 0), Vector3(0, 0, -length)]:
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
+	st.index()
+	return st.commit()
+
+
+func _chess_profile(kind: String) -> Array:
+	match kind:
+		"rook":
+			return [
+				Vector2(0.000, 0.000), Vector2(0.112, 0.000), Vector2(0.118, 0.014),
+				Vector2(0.100, 0.030), Vector2(0.078, 0.048), Vector2(0.072, 0.140),
+				Vector2(0.078, 0.170), Vector2(0.108, 0.186), Vector2(0.108, 0.230),
+				Vector2(0.070, 0.238), Vector2(0.000, 0.238),
+			]
+		"bishop":
+			return [
+				Vector2(0.000, 0.000), Vector2(0.108, 0.000), Vector2(0.114, 0.014),
+				Vector2(0.096, 0.030), Vector2(0.062, 0.050), Vector2(0.048, 0.120),
+				Vector2(0.058, 0.170), Vector2(0.082, 0.196), Vector2(0.070, 0.216),
+				Vector2(0.030, 0.244), Vector2(0.000, 0.262),
+			]
+		"knight":
+			return [
+				Vector2(0.000, 0.000), Vector2(0.110, 0.000), Vector2(0.116, 0.014),
+				Vector2(0.098, 0.030), Vector2(0.062, 0.048), Vector2(0.052, 0.110),
+				Vector2(0.060, 0.150), Vector2(0.046, 0.196), Vector2(0.000, 0.214),
+			]
+		"queen":
+			return [
+				Vector2(0.000, 0.000), Vector2(0.116, 0.000), Vector2(0.122, 0.014),
+				Vector2(0.100, 0.032), Vector2(0.066, 0.052), Vector2(0.050, 0.130),
+				Vector2(0.060, 0.190), Vector2(0.090, 0.214), Vector2(0.072, 0.238),
+				Vector2(0.034, 0.262), Vector2(0.022, 0.282), Vector2(0.000, 0.292),
+			]
+		"king":
+			return [
+				Vector2(0.000, 0.000), Vector2(0.118, 0.000), Vector2(0.124, 0.014),
+				Vector2(0.102, 0.032), Vector2(0.068, 0.054), Vector2(0.052, 0.140),
+				Vector2(0.062, 0.202), Vector2(0.092, 0.226), Vector2(0.074, 0.252),
+				Vector2(0.030, 0.278), Vector2(0.000, 0.286),
+			]
+	return [
+		Vector2(0.000, 0.000), Vector2(0.100, 0.000), Vector2(0.106, 0.014),
+		Vector2(0.090, 0.030), Vector2(0.058, 0.048), Vector2(0.044, 0.110),
+		Vector2(0.056, 0.146), Vector2(0.070, 0.170), Vector2(0.038, 0.196),
+		Vector2(0.000, 0.208),
+	]
+
+
 func _make_chess(parent: Node3D) -> void:
 	_plinth(parent, 3.4, 3.4)
 	var frame := MeshInstance3D.new()
@@ -164,37 +218,30 @@ func _make_chess(parent: Node3D) -> void:
 			m.position = Vector3((f - 3.5) * 0.36, 0.34, (r - 3.5) * 0.36)
 			parent.add_child(m)
 
-	var prof := [
-		Vector2(0.000, 0.000), Vector2(0.105, 0.000), Vector2(0.112, 0.012),
-		Vector2(0.098, 0.028), Vector2(0.068, 0.046), Vector2(0.050, 0.080),
-		Vector2(0.046, 0.130), Vector2(0.060, 0.162), Vector2(0.078, 0.186),
-		Vector2(0.046, 0.212), Vector2(0.000, 0.226),
-	]
-	var mesh := _lathe(prof, 24)
-	var layout := [
-		[0, 7, true], [4, 7, true], [2, 6, true],
-		[3, 0, false], [5, 0, false], [1, 1, false],
-	]
-	for sp in layout:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = white_mat if bool(sp[2]) else black_mat
-		mi.position = Vector3((int(sp[0]) - 3.5) * 0.36, 0.365, (int(sp[1]) - 3.5) * 0.36)
-		mi.scale = Vector3(1.32, 1.32, 1.32)
-		parent.add_child(mi)
+	var kinds := ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"]
+	var meshes := {}
+	for k in kinds + ["pawn"]:
+		meshes[k] = _lathe(_chess_profile(k), 20)
 
+	for side in 2:
+		var is_white := side == 0
+		var mat: StandardMaterial3D = white_mat if is_white else black_mat
+		var row_back := 0 if is_white else 7
+		var row_pawn := 1 if is_white else 6
+		for f in 8:
+			var back := MeshInstance3D.new()
+			back.mesh = meshes[kinds[f]]
+			back.material_override = mat
+			back.position = Vector3((f - 3.5) * 0.36, 0.365, (row_back - 3.5) * 0.36)
+			back.scale = Vector3(1.25, 1.25, 1.25)
+			parent.add_child(back)
 
-func _flat_tri(half_w: float, length: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var a := Vector3(-half_w, 0, 0)
-	var b := Vector3(half_w, 0, 0)
-	var c := Vector3(0, 0, -length)
-	for v in [a, b, c]:
-		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
-	st.index()
-	return st.commit()
+			var pw := MeshInstance3D.new()
+			pw.mesh = meshes["pawn"]
+			pw.material_override = mat
+			pw.position = Vector3((f - 3.5) * 0.36, 0.365, (row_pawn - 3.5) * 0.36)
+			pw.scale = Vector3(1.25, 1.25, 1.25)
+			parent.add_child(pw)
 
 
 func _make_backgammon(parent: Node3D) -> void:
@@ -234,65 +281,66 @@ func _make_backgammon(parent: Node3D) -> void:
 	parent.add_child(bar)
 
 	var pt_l := StandardMaterial3D.new()
-	pt_l.albedo_color = Color(0.88, 0.83, 0.72)
+	pt_l.albedo_color = Color(0.90, 0.85, 0.74)
 	pt_l.roughness = 0.45
 	pt_l.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var pt_d := StandardMaterial3D.new()
-	pt_d.albedo_color = Color(0.55, 0.13, 0.11)
+	pt_d.albedo_color = Color(0.58, 0.14, 0.12)
 	pt_d.roughness = 0.45
 	pt_d.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for i in 6:
-		for side in 2:
-			var tri := _flat_tri(0.20, 0.85)
+
+	var tri := _flat_tri(0.088, 0.62)
+	for q in 4:
+		var sx := -1.0 if q % 2 == 0 else 1.0
+		var sz := -1.0 if q < 2 else 1.0
+		for i in 6:
 			var pr := MeshInstance3D.new()
 			pr.mesh = tri
 			pr.material_override = pt_l if i % 2 == 0 else pt_d
-			var x := -1.35 + 0.25 + i * 0.45
-			pr.position = Vector3(x, 0.395, -0.50 if side == 0 else 0.50)
-			pr.rotation = Vector3(0, 0 if side == 0 else PI, 0)
+			pr.position = Vector3(sx * (0.22 + i * 0.21), 0.398, sz * 0.50)
+			pr.rotation = Vector3(0, 0.0 if sz < 0 else PI, 0)
 			parent.add_child(pr)
 
 	var chk := CylinderMesh.new()
-	chk.top_radius = 0.135
-	chk.bottom_radius = 0.135
-	chk.height = 0.06
-	chk.radial_segments = 26
+	chk.top_radius = 0.088
+	chk.bottom_radius = 0.088
+	chk.height = 0.055
+	chk.radial_segments = 22
 	var cw := StandardMaterial3D.new()
 	cw.albedo_color = Color(0.94, 0.91, 0.84)
 	cw.roughness = 0.28
 	cw.clearcoat_enabled = true
-	cw.clearcoat = 0.5
+	cw.clearcoat = 0.4
 	var cb := StandardMaterial3D.new()
-	cb.albedo_color = Color(0.14, 0.10, 0.09)
+	cb.albedo_color = Color(0.16, 0.12, 0.11)
 	cb.roughness = 0.26
 	cb.clearcoat_enabled = true
-	cb.clearcoat = 0.6
-	var stacks := [[-1.10, -0.52, 4, true], [-0.66, -0.52, 3, true], [0.90, 0.52, 3, false], [1.30, -0.52, 2, false]]
+	cb.clearcoat = 0.5
+	var stacks := [[-1.16, -0.50, 5, true], [-0.53, -0.50, 4, true], [0.95, 0.50, 5, false], [1.37, 0.50, 3, false]]
 	for st in stacks:
 		var n: int = int(st[2])
 		for k in n:
 			var c := MeshInstance3D.new()
 			c.mesh = chk
 			c.material_override = cw if bool(st[3]) else cb
-			c.position = Vector3(float(st[0]), 0.415 + k * 0.062, float(st[1]))
+			c.position = Vector3(float(st[0]), 0.415 + k * 0.056, float(st[1]))
 			parent.add_child(c)
 
 	var die := BoxMesh.new()
-	die.size = Vector3(0.20, 0.20, 0.20)
+	die.size = Vector3(0.18, 0.18, 0.18)
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(0.95, 0.93, 0.88)
+	dmat.roughness = 0.3
 	for d in 2:
 		var dm := MeshInstance3D.new()
 		dm.mesh = die
-		var dmat := StandardMaterial3D.new()
-		dmat.albedo_color = Color(0.95, 0.93, 0.88)
-		dmat.roughness = 0.3
 		dm.material_override = dmat
-		dm.position = Vector3(0.35 + d * 0.26, 0.46, 0.35)
-		dm.rotation = Vector3(0, deg_to_rad(20 + d * 25), 0)
+		dm.position = Vector3(0.22 + d * 0.24, 0.45, 0.05 + d * 0.10)
+		dm.rotation = Vector3(0, deg_to_rad(24 + d * 28), 0)
 		parent.add_child(dm)
 
 
 func _make_domino(parent: Node3D) -> void:
-	_plinth(parent, 3.4, 2.6)
 	var ivory := StandardMaterial3D.new()
 	ivory.albedo_color = Color(0.95, 0.93, 0.87)
 	ivory.roughness = 0.26
@@ -304,19 +352,19 @@ func _make_domino(parent: Node3D) -> void:
 	dark.roughness = 0.35
 
 	var tile := BoxMesh.new()
-	tile.size = Vector3(1.34, 0.15, 0.66)
+	tile.size = Vector3(1.10, 0.14, 0.55)
 	var mid := BoxMesh.new()
-	mid.size = Vector3(0.03, 0.16, 0.50)
+	mid.size = Vector3(0.026, 0.15, 0.42)
 	var pip := CylinderMesh.new()
-	pip.top_radius = 0.032
-	pip.bottom_radius = 0.032
+	pip.top_radius = 0.028
+	pip.bottom_radius = 0.028
 	pip.height = 0.03
 	pip.radial_segments = 14
 
 	var layout := [
-		[Vector3(-0.52, 0.0, 0.0), 12.0, [[-0.30, -0.14], [-0.30, 0.14], [0.0, 0.0], [0.30, -0.14], [0.30, 0.14]]],
-		[Vector3(0.30, 0.0, 0.34), -22.0, [[-0.25, 0.0], [0.0, -0.12], [0.0, 0.12], [0.25, 0.0]]],
-		[Vector3(0.62, 0.0, -0.42), 34.0, [[-0.2, -0.1], [-0.2, 0.1], [0.2, 0.0]]],
+		[Vector3(-0.62, 0.0, -0.30), 14.0, [[-0.26, -0.12], [-0.26, 0.12], [0.0, 0.0], [0.26, -0.12], [0.26, 0.12]]],
+		[Vector3(0.52, 0.0, 0.16), -20.0, [[-0.22, 0.0], [0.0, -0.10], [0.0, 0.10], [0.22, 0.0]]],
+		[Vector3(-0.10, 0.0, 0.62), 38.0, [[-0.18, -0.09], [-0.18, 0.09], [0.18, 0.0]]],
 	]
 	for tl in layout:
 		var base: Vector3 = tl[0]
@@ -324,14 +372,14 @@ func _make_domino(parent: Node3D) -> void:
 		var t := MeshInstance3D.new()
 		t.mesh = tile
 		t.material_override = ivory
-		t.position = Vector3(base.x, 0.30, base.z)
+		t.position = Vector3(base.x, 0.075, base.z)
 		t.rotation = Vector3(0, ang, 0)
 		parent.add_child(t)
 
 		var md := MeshInstance3D.new()
 		md.mesh = mid
 		md.material_override = dark
-		md.position = Vector3(base.x, 0.305, base.z)
+		md.position = Vector3(base.x, 0.078, base.z)
 		md.rotation = Vector3(0, ang, 0)
 		parent.add_child(md)
 
@@ -341,7 +389,7 @@ func _make_domino(parent: Node3D) -> void:
 			pm.material_override = dark
 			var off := Vector2(float(pv[0]), float(pv[1]))
 			var rot := Vector2(off.x * cos(ang) - off.y * sin(ang), off.x * sin(ang) + off.y * cos(ang))
-			pm.position = Vector3(base.x + rot.x, 0.375, base.z + rot.y)
+			pm.position = Vector3(base.x + rot.x, 0.148, base.z + rot.y)
 			parent.add_child(pm)
 
 

@@ -129,7 +129,7 @@ func _tap_logical(pt: Vector2) -> void:
 
 
 func _handle_test_args() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_args()
 	for a in args:
 		if a.begins_with("--play-ludo="):
 			var lsecs := float(a.split("=")[1])
@@ -150,6 +150,10 @@ func _handle_test_args() -> void:
 			await get_tree().create_timer(secs).timeout
 			print("PLAYTEST final positions=", g.positions, " finished=", g.finished)
 			get_tree().quit()
+			return
+		if a.begins_with("--open="):
+			var gid := a.split("=")[1]
+			_on_start_game(gid, {"mode": "local", "players": 2, "pieces": 4})
 			return
 		if a.begins_with("--shot="):
 			var what := a.split("=")[1]

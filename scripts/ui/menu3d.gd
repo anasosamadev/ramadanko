@@ -236,9 +236,11 @@ func _make_backgammon(parent: Node3D) -> void:
 	var pt_l := StandardMaterial3D.new()
 	pt_l.albedo_color = Color(0.88, 0.83, 0.72)
 	pt_l.roughness = 0.45
+	pt_l.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var pt_d := StandardMaterial3D.new()
 	pt_d.albedo_color = Color(0.55, 0.13, 0.11)
 	pt_d.roughness = 0.45
+	pt_d.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for i in 6:
 		for side in 2:
 			var tri := _flat_tri(0.20, 0.85)

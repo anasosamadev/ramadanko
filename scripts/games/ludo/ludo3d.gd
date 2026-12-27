@@ -654,21 +654,38 @@ func _gold_button(text: String, fs: int, min_size: Vector2) -> Button:
 # ------------------------------------------------------------------ HUD
 func _build_hud() -> void:
 	# شريط علوي RTL: زر القائمة على أقصى اليمين، والعنوان والحالة على يمينه
-	var back := UIKit.button("القائمة", 26, Vector2(170, 64))
+	var back := UIKit.button("القائمة", 26, Vector2(170, 58))
+	var sbf := StyleBoxFlat.new()
+	sbf.bg_color = Color(0.10, 0.08, 0.20, 0.96)
+	sbf.set_border_width_all(2)
+	sbf.border_color = UIKit.GOLD
+	sbf.set_corner_radius_all(18)
+	sbf.content_margin_left = 18
+	sbf.content_margin_right = 18
+	sbf.content_margin_top = 8
+	sbf.content_margin_bottom = 8
+	var sbf2 := sbf.duplicate()
+	sbf2.bg_color = Color(0.16, 0.12, 0.30, 0.98)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		back.add_theme_stylebox_override(st, sbf2 if st != "normal" else sbf)
 	back.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	back.offset_left = -192
 	back.offset_right = -22
-	back.offset_top = 14
-	back.offset_bottom = 78
+	back.offset_top = 16
+	back.offset_bottom = 76
+	back.grow_vertical = Control.GROW_DIRECTION_END
+	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	back.pressed.connect(func(): request_menu.emit())
 	add_child(back)
 
 	var t := UIKit.label("لودو", 50, Color(1.0, 0.91, 0.66), true)
 	t.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	t.offset_left = -760
+	t.offset_left = -820
 	t.offset_right = -382
-	t.offset_top = 8
-	t.offset_bottom = 68
+	t.offset_top = 22
+	t.offset_bottom = 76
+	t.grow_vertical = Control.GROW_DIRECTION_END
+	t.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	t.add_theme_constant_override("shadow_offset_x", 2)
@@ -677,10 +694,12 @@ func _build_hud() -> void:
 
 	status_label = UIKit.label("", 23, Color(0.95, 0.90, 0.78))
 	status_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	status_label.offset_left = -900
+	status_label.offset_left = -960
 	status_label.offset_right = -382
-	status_label.offset_top = 60
-	status_label.offset_bottom = 96
+	status_label.offset_top = 72
+	status_label.offset_bottom = 104
+	status_label.grow_vertical = Control.GROW_DIRECTION_END
+	status_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
 	status_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -695,7 +714,7 @@ func _build_hud() -> void:
 	panel.anchor_bottom = 1.0
 	panel.offset_left = -366.0
 	panel.offset_right = -10.0
-	panel.offset_top = 78.0
+	panel.offset_top = 88.0
 	panel.offset_bottom = -12.0
 	add_child(panel)
 

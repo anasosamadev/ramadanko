@@ -101,6 +101,25 @@ func _on_start_game(game_id: String, options: Dictionary) -> void:
 		_set_screen(l)
 
 
+func _tap_logical(pt: Vector2) -> void:
+	var win := get_window().size
+	var sc: float = min(win.x / 1600.0, win.y / 748.0)
+	var wp: Vector2 = pt * sc
+	print("TAP ", pt, " -> window ", wp, " (win ", win, " scale ", sc, ")")
+	var down := InputEventScreenTouch.new()
+	down.position = wp
+	down.pressed = true
+	down.index = 0
+	Input.parse_input_event(down)
+	await get_tree().create_timer(0.08).timeout
+	var up := InputEventScreenTouch.new()
+	up.position = wp
+	up.pressed = false
+	up.index = 0
+	Input.parse_input_event(up)
+	await get_tree().create_timer(0.1).timeout
+
+
 func _handle_test_args() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
@@ -130,6 +149,35 @@ func _handle_test_args() -> void:
 			if what == "setup":
 				if current_screen and current_screen.has_method("open_setup_for"):
 					current_screen.open_setup_for("ludo")
+			elif what == "tapdbg":
+				await get_tree().create_timer(0.5).timeout
+				print("CARDS ready, screen=", current_screen.name)
+				await _tap_logical(current_screen.debug_card_point(1))
+				await get_tree().create_timer(0.4).timeout
+				print("MODAL open=", current_screen._modal != null)
+				await _tap_logical(current_screen.debug_card_point(1))
+				await get_tree().create_timer(0.3).timeout
+				print("MODAL after close=", current_screen._modal != null)
+				await _tap_logical(current_screen.debug_card_point(0))
+				await get_tree().create_timer(1.0).timeout
+				print("SCREEN now=", current_screen.name)
+				get_tree().quit()
+				return
+			elif what == "tapall":
+				await get_tree().create_timer(0.6).timeout
+				# دوسة على كارت «شطرنج» (مش جاهز) -> لازم يظهر مودال واضح
+				await _tap_logical(current_screen.debug_card_point(1))
+				await get_tree().create_timer(1.0).timeout
+				get_viewport().get_texture().get_image().save_png("/tmp/tap_chess.png")
+				await _tap_logical(current_screen.debug_card_point(1))
+				await get_tree().create_timer(0.5).timeout
+				# دوسة على كارت «لودو» -> لازم تفتح اللعبة
+				await _tap_logical(current_screen.debug_card_point(0))
+				await get_tree().create_timer(2.2).timeout
+				get_viewport().get_texture().get_image().save_png("/tmp/tap_ludo.png")
+				print("TAPALL done screen=", current_screen.name if current_screen else "none")
+				get_tree().quit()
+				return
 			elif what == "tapflow":
 				await get_tree().create_timer(0.6).timeout
 				var win: Vector2 = get_window().size

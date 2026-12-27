@@ -22,6 +22,11 @@ var _lanterns: Array[Node] = []
 var _decor: Array[Node] = []
 var _time := 0.0
 var _setup_layer: Control
+var _cards: Array = []
+var _modal: Control
+var _modal_close: Button
+var _last_tap_ms := 0
+var _last_mouse_ms := 0
 
 
 func _ready() -> void:
@@ -31,6 +36,40 @@ func _ready() -> void:
 	_layout_decor()
 	resized.connect(_layout_decor)
 	set_process(true)
+
+
+func _input(event: InputEvent) -> void:
+	# اللمس على أندرويد ممكن مايوصلش لـgui_input في بعض الأجهزة، فبنعمل الهيت-تست بنفسنا
+	if OS.get_cmdline_user_args().has("--dbginput"):
+		print("MENU_INPUT ", event.get_class(), " ", event.as_text())
+	var ev_pos: Vector2
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_last_mouse_ms = Time.get_ticks_msec()
+		ev_pos = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		# أندرويد بيبعت اللمسة + ماوس محوّل منها، فبنتجاهل التانية عشان مايتقفلش المودال فورًا
+		if Time.get_ticks_msec() - _last_mouse_ms < 500:
+			return
+		ev_pos = event.position
+	else:
+		return
+	if _modal != null:
+		_close_modal()
+		get_viewport().set_input_as_handled()
+		return
+	var now := Time.get_ticks_msec()
+	if now - _last_tap_ms < 350:
+		return
+	for c in _cards:
+		var card: Control = c["card"]
+		if not is_instance_valid(card):
+			continue
+		var lp: Vector2 = card.get_global_transform_with_canvas().affine_inverse() * ev_pos
+		if Rect2(Vector2.ZERO, card.size).has_point(lp):
+			_last_tap_ms = now
+			_on_card(c["game"])
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _process(delta: float) -> void:
@@ -259,15 +298,7 @@ func _make_card(g: Dictionary) -> Control:
 		box.add_child(soon)
 		card.modulate = Color(0.82, 0.82, 0.86, 0.92)
 
-	card.gui_input.connect(func(e: InputEvent):
-		var hit := false
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			hit = true
-		elif e is InputEventScreenTouch and e.pressed:
-			hit = true
-		if hit:
-			_on_card(g)
-	)
+	_cards.append({"card": card, "game": g})
 	return card
 
 
@@ -281,25 +312,97 @@ func _dashed_style() -> StyleBoxFlat:
 
 
 func _on_card(g: Dictionary) -> void:
+	print("CARD_TAP ", g.get("id", "?"), " cards=", _cards.size())
 	if bool(g.get("slot", false)):
-		toast("المكان ده محجوز للعبة الجديدة — قول لي اسمها وفكرتها وأنا أضيفها")
+		_open_modal("لعبة جديدة", "المكان ده محجوز للعبة الجديدة — قول لي اسمها وفكرتها وأنا أضيفها.")
 		return
 	if not g["ready"]:
-		toast("«%s» جاية قريب — دلوقتي «%s» جاهزة" % [g["name"], GAMES[0]["name"]])
+		_open_modal(g["name"], "«%s» لسه بتتبني — دلوقتي «%s» جاهزة والعبها." % [g["name"], GAMES[0]["name"]])
 		return
+	toast("بفتح «%s»…" % g["name"])
 	start_game.emit(g["id"], {"players": 4, "mode": "ai"})
 
 
-func debug_card_point() -> Vector2:
-	var best: Control = null
-	for c in get_children():
-		if c is VBoxContainer:
-			for sub in c.get_children():
-				if sub is HBoxContainer and (best == null or sub.get_child_count() > best.get_child_count()):
-					best = sub
-	if best != null and best.get_child_count() > 0:
-		var first: Control = best.get_child(0)
-		return first.get_global_transform_with_canvas() * (first.size * 0.5)
+func _open_modal(title: String, msg: String) -> void:
+	_close_modal()
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.05, 0.75)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(dim)
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(holder)
+	var panel := Panel.new()
+	panel.custom_minimum_size = Vector2(780, 390)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.10, 0.07, 0.17, 0.99)
+	sb.set_corner_radius_all(26)
+	sb.set_border_width_all(3)
+	sb.border_color = UIKit.GOLD
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(panel)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 34
+	vb.offset_right = -34
+	vb.offset_top = 26
+	vb.offset_bottom = -26
+	vb.add_theme_constant_override("separation", 18)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(vb)
+	var t := UIKit.label(title, 48, UIKit.GOLD, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(t)
+	var m := UIKit.label(msg, 30, Color(0.95, 0.90, 0.80))
+	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	m.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(m)
+	_modal_close = Button.new()
+	_modal_close.text = "تمام"
+	_modal_close.custom_minimum_size = Vector2(320, 88)
+	_modal_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_modal_close.add_theme_font_size_override("font_size", 36)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = UIKit.GOLD
+	bsb.set_corner_radius_all(20)
+	bsb.content_margin_left = 40
+	bsb.content_margin_right = 40
+	bsb.content_margin_top = 12
+	bsb.content_margin_bottom = 12
+	_modal_close.add_theme_stylebox_override("normal", bsb)
+	var bsb2 := bsb.duplicate()
+	bsb2.bg_color = Color(0.95, 0.78, 0.42)
+	_modal_close.add_theme_stylebox_override("hover", bsb2)
+	_modal_close.add_theme_stylebox_override("pressed", bsb2)
+	_modal_close.add_theme_color_override("font_color", Color(0.09, 0.07, 0.16))
+	_modal_close.add_theme_color_override("font_hover_color", Color(0.09, 0.07, 0.16))
+	_modal_close.add_theme_color_override("font_pressed_color", Color(0.09, 0.07, 0.16))
+	_modal_close.pressed.connect(_close_modal)
+	vb.add_child(_modal_close)
+	add_child(layer)
+	_modal = layer
+
+
+func _close_modal() -> void:
+	if _modal != null and is_instance_valid(_modal):
+		_modal.queue_free()
+	_modal = null
+
+
+func debug_card_point(idx: int = 0) -> Vector2:
+	if idx < _cards.size():
+		var card: Control = _cards[idx]["card"]
+		if is_instance_valid(card):
+			return card.get_global_transform_with_canvas() * (card.size * 0.5)
 	return Vector2(800, 400)
 
 

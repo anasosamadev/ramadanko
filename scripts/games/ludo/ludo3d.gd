@@ -514,7 +514,12 @@ func _build_dice() -> void:
 
 	var size := 1.22
 	var body := MeshInstance3D.new()
-	body.mesh = _rounded_box_mesh(Vector3(size, size, size), 0.30, 18)
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3(size, size, size)
+	bmesh.subdivide_width = 0
+	bmesh.subdivide_height = 0
+	bmesh.subdivide_depth = 0
+	body.mesh = bmesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.97, 0.95, 0.90)
 	mat.roughness = 0.22
@@ -648,36 +653,39 @@ func _gold_button(text: String, fs: int, min_size: Vector2) -> Button:
 
 # ------------------------------------------------------------------ HUD
 func _build_hud() -> void:
-	var top := HBoxContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 22
-	top.offset_right = -22
-	top.offset_top = 14
-	top.add_theme_constant_override("separation", 16)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
-
+	# شريط علوي RTL: زر القائمة على أقصى اليمين، والعنوان والحالة على يمينه
 	var back := UIKit.button("القائمة", 26, Vector2(170, 64))
+	back.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	back.offset_left = -192
+	back.offset_right = -22
+	back.offset_top = 14
+	back.offset_bottom = 78
 	back.pressed.connect(func(): request_menu.emit())
-	top.add_child(back)
+	add_child(back)
 
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(titles)
-
-	var t := UIKit.label("لودو", 52, Color(1.0, 0.91, 0.66), true)
+	var t := UIKit.label("لودو", 50, Color(1.0, 0.91, 0.66), true)
+	t.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	t.offset_left = -760
+	t.offset_right = -382
+	t.offset_top = 8
+	t.offset_bottom = 68
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	t.add_theme_constant_override("shadow_offset_x", 2)
 	t.add_theme_constant_override("shadow_offset_y", 3)
-	titles.add_child(t)
+	add_child(t)
 
-	status_label = UIKit.label("", 24, Color(0.93, 0.87, 0.74))
-	status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	status_label = UIKit.label("", 23, Color(0.95, 0.90, 0.78))
+	status_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	status_label.offset_left = -900
+	status_label.offset_right = -382
+	status_label.offset_top = 60
+	status_label.offset_bottom = 96
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
 	status_label.add_theme_constant_override("shadow_offset_x", 1)
 	status_label.add_theme_constant_override("shadow_offset_y", 2)
-	titles.add_child(status_label)
+	add_child(status_label)
 
 	# لوحة جانبية على اليمين
 	panel = _np("res://assets3d/ui_frame.png", 44)

@@ -163,6 +163,20 @@ func _handle_test_args() -> void:
 				print("SCREEN now=", current_screen.name)
 				get_tree().quit()
 				return
+			elif what == "dice":
+				var ld := Ludo3D.new()
+				ld.options = {"players": 4, "mode": "local", "pieces": 4}
+				ld.request_menu.connect(open_menu)
+				_set_screen(ld)
+				await get_tree().create_timer(1.0).timeout
+				ld.dice.scale = Vector3(2.6, 2.6, 2.6)
+				ld.dice.rotation = Vector3(0.30, 0.65, 0.0)
+				ld.dice.position = ld.dice_home + Vector3(-0.6, 0.55, -0.4)
+				await get_tree().create_timer(0.5).timeout
+				get_viewport().get_texture().get_image().save_png("/tmp/dice.png")
+				print("DICE shot ok")
+				get_tree().quit()
+				return
 			elif what == "players":
 				await get_tree().create_timer(0.6).timeout
 				await _tap_logical(current_screen.debug_card_point(0))

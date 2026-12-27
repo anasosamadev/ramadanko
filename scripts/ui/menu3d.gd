@@ -23,11 +23,15 @@ var labels: Array = []
 var white_mat: StandardMaterial3D
 var black_mat: StandardMaterial3D
 var toast_label: Label
+var CAPTURE := false
 var _last_mouse_ms := 0
 var _last_tap_ms := 0
 
 
 func _ready() -> void:
+	for a in OS.get_cmdline_args():
+		if a.begins_with("--shot="):
+			CAPTURE = true
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	size = get_viewport_rect().size
 	_build_viewport()
@@ -452,7 +456,7 @@ func _build_viewport() -> void:
 
 	vp = SubViewport.new()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.msaa_3d = Viewport.MSAA_2X
+	vp.msaa_3d = Viewport.MSAA_DISABLED if CAPTURE else Viewport.MSAA_2X
 	vp.positional_shadow_atlas_size = 1024
 	vp.handle_input_locally = false
 	var vs: Vector2 = get_viewport_rect().size
@@ -485,7 +489,7 @@ func _build_environment() -> void:
 	env.ambient_light_energy = 0.68
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
-	env.glow_enabled = true
+	env.glow_enabled = not CAPTURE
 	env.glow_intensity = 0.36
 	env.glow_bloom = 0.10
 	env.glow_hdr_threshold = 0.92
